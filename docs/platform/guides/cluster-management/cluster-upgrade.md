@@ -40,7 +40,7 @@ upgrade. If something goes wrong, see [Troubleshooting](../troubleshooting.md).
 |---|---|---|
 | **Management (hub) cluster** | The cluster that runs the KubeDB Platform itself (the `ace-installer` release and the `ace` namespace). | **Platform UI → Site Administration → ACE Upgrade** |
 | **Spoke cluster** | A cluster joined to a hub and grouped in a **ClusterSet**. | **Hub UI → ClusterSet → spoke → Update ACE resources** |
-| **Imported cluster** | A cluster imported directly into the platform, without a hub. | **Console → cluster → Settings → Update Version** |
+| **Imported cluster** | A cluster imported directly into the platform, without a hub. | **Console → Clusters → cluster → Settings → Upgrade ACE Resources** |
 
 See [Cluster Types & Feature Sets](../hub-and-spoke-featuresets.md) if you are not sure which tier
 a cluster belongs to.
@@ -224,9 +224,10 @@ spoke is `Ready`.
 
 Repeat these steps for each imported cluster.
 
-1. In the **Console**, open the **General Imported Cluster**.
+1. In the **Console**, go to **Clusters** and select your imported cluster.
 2. Go to **Settings**.
-3. Click **Update Version** and confirm with **Yes**.
+3. Open **Upgrade ACE Resources**.
+4. Click **Update Version** and confirm with **Upgrade**.
 
 <!-- SCREENSHOT: images/upgrade/imported-cluster-settings.png — imported cluster Settings page with the Update Version option -->
 
@@ -245,9 +246,13 @@ The cluster is upgraded when every HelmRelease is `Ready` on the target version 
 
 ### Step 5 — Update the ClusterSet
 
-Update a ClusterSet only after **every** cluster in it is on the target version.
+Update a ClusterSet only after **every** cluster in it is on the target version. Repeat these
+steps for each ClusterSet that has spokes, for example **Generic DBaaS** for database clusters and
+**Observability Cluster** for a dedicated monitoring cluster (see
+[Importing an Observability Cluster](../add-cluster/import-observability-cluster.md)).
 
-1. In the **Hub UI**, open the ClusterSet, for example **Generic DBaaS**.
+1. In the **Hub UI**, open the ClusterSet, for example **Generic DBaaS** or
+   **Observability Cluster**.
 2. Under **All cluster overview**, the **Current version** still shows the old version.
 3. Click **Update Cluster Set** and confirm.
 
@@ -362,7 +367,7 @@ Platform UI → Site Administration → ACE Upgrade → Update Version  (managem
        ↓
 Hub UI → ClusterSet → Spoke → Update ACE resources                (each spoke)
        ↓
-Console → Imported Cluster → Settings → Update Version            (each imported cluster)
+Console → Clusters → Imported Cluster → Settings → Upgrade ACE Resources  (each imported cluster)
        ↓
 Hub UI → ClusterSet → Update Cluster Set                          (each ClusterSet)
        ↓
