@@ -258,11 +258,7 @@ steps for each ClusterSet that has spokes, for example **Generic DBaaS** for dat
 
 <!-- SCREENSHOT: images/upgrade/clusterset-update.png — ClusterSet page showing the old Current version and the Update Cluster Set button -->
 
-```bash
-# Confirm cluster set version
-kubectl get clusterset -A
-```
-
+Now, confirm cluster set version.
 After the update, **Current version** shows the target version and no cluster is labelled
 **unaligned**.
 
