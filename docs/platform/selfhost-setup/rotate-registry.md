@@ -42,6 +42,8 @@ If you change only the address and keep the login, do not remove the login in St
 
 You need `bash`, `kubectl`, `helm` 3.13 or newer, `jq` 1.6 or newer, an admin kubeconfig for every cluster, and root access to every node.
 
+Work in a new, empty directory for each change. If you have to open a new shell later, go back to that directory and run these commands again: they keep the files already saved.
+
 Set the names used in the commands below, with `KUBECONFIG` pointing to the hub:
 
 ```bash
@@ -59,15 +61,15 @@ echo "$INSTALLER $VERSION $CHARTS"
 Save the values the platform was installed with, and keep a backup. Both files contain the registry password, so store them safely.
 
 ```bash
-helm get values $INSTALLER -n kubeops -o yaml > installer-values.yaml
-cp installer-values.yaml installer-values.yaml.bak
+[ -e installer-values.yaml ] || helm get values $INSTALLER -n kubeops -o yaml > installer-values.yaml
+[ -e installer-values.yaml.bak ] || cp installer-values.yaml installer-values.yaml.bak
 ```
 
 Save the CA that the platform trusts today. The file stays empty, and `CA` stays unset, if the registry certificate is signed by a public CA:
 
 ```bash
-helm get values $INSTALLER -n kubeops -o json | jq -r '.registry.certs["ca.crt"] // empty' > old-ca.crt
-cp old-ca.crt registry-ca.crt
+[ -e old-ca.crt ] || helm get values $INSTALLER -n kubeops -o json | jq -r '.registry.certs["ca.crt"] // empty' > old-ca.crt
+[ -e registry-ca.crt ] || cp old-ca.crt registry-ca.crt
 export CA=$([ -s registry-ca.crt ] && echo registry-ca.crt)
 ```
 
@@ -79,7 +81,7 @@ export CA=registry-ca.crt
 grep -c 'BEGIN CERTIFICATE' old-ca.crt registry-ca.crt
 ```
 
-The second number must be larger than the first. If it is not, `new-ca.crt` is missing or empty.
+The second number must be larger than the first. If it is not, `new-ca.crt` is missing or empty. If the first number is 0, you are changing from a public CA, which this guide does not cover.
 
 ## Helper functions
 
@@ -243,6 +245,8 @@ configs:
 
 Leave `tls` out if the certificate is signed by a public CA. If the certificate authority changes, copy `registry-ca.crt` to the `ca_file` path on every node.
 
+Also change whatever sets up **new** nodes, such as node group templates, Cluster API objects, cloud-init or provisioning scripts. Otherwise nodes added later cannot pull.
+
 Keep any other settings you already have in the file. If `mirrors` entries point to the old name, point them to the new one. Then restart one node at a time (`systemctl restart k3s`, or `k3s-agent` on agent nodes) and check a pull before you go to the next node:
 
 ```bash
@@ -255,8 +259,8 @@ For other Kubernetes distributions, make the same change in their containerd reg
 
 After the nodes, and **before** you change the address, give the platform the bundle too:
 
-1. In `installer-values.yaml`, set `registry.certs."ca.crt"` to the bundle, and upgrade the installer (Step 3, item 2) with the old address.
-2. Replace the CA in the releases and cluster profiles, on the hub and on every imported cluster. Imported clusters have no cluster profiles, so they report an unknown resource type for those two lines:
+1. In `installer-values.yaml`, set `registry.certs."ca.crt"` to the bundle, and upgrade the installer (Step 3, item 2) while `installer-values.yaml` still has the old address.
+2. Replace the CA in the releases and cluster profiles, on the hub, every spoke cluster and every imported cluster. Only the hub has cluster profiles, so the other clusters report an unknown resource type for those two lines:
 
    ```bash
    source registry.sh
@@ -301,11 +305,12 @@ If nothing is listed, the operator gets `401 Unauthorized` and stops reconciling
     -p '{"spec":{"values":{"global":{"imagePullSecrets":[{"name":"regcred"}]}}}}'
   ```
 
-- For spoke clusters, in the cluster set profiles on the hub:
+- For spoke clusters, in the cluster set profiles on the hub. Profiles that already list a pull secret are left alone, so check that they list the one you updated:
 
   ```bash
   sets=managedclustersetprofiles.profile.k8s.appscode.com
-  for p in $(kubectl get $sets -o json | jq -r '.items[] | select(.spec.features.kubedb) | .metadata.name'); do
+  for p in $(kubectl get $sets -o json | jq -r '.items[] | select(.spec.features.kubedb)
+      | select((.spec.features.kubedb.values.global.imagePullSecrets // []) | length == 0) | .metadata.name'); do
     kubectl patch $sets "$p" --type merge \
       -p '{"spec":{"features":{"kubedb":{"values":{"global":{"imagePullSecrets":[{"name":"regcred"}]}}}}}}'
   done
@@ -361,7 +366,13 @@ If nothing is listed, the operator gets `401 Unauthorized` and stops reconciling
    kubectl get pods -A | grep -vE 'Running|Completed'
    ```
 
-5. Offline installations also have the `acaas` release, which no other step updates. Change the address in `acaas-values.yaml` and upgrade it with the same chart version:
+5. Offline installations also have the `acaas` release, which no other step updates. Save its current values:
+
+   ```bash
+   [ -e acaas-values.yaml ] || helm get values acaas -n ace -o yaml > acaas-values.yaml
+   ```
+
+   Change the address and login in `acaas-values.yaml`, then upgrade with the same chart version:
 
    ```bash
    acaas=$(helm list -n ace -f '^acaas$' -o json | jq -r '.[0].chart' | sed 's/^acaas-//')
@@ -373,7 +384,7 @@ Do not change the URL of a `HelmRepository` by hand on the hub. The platform upd
 
 ## Step 4: Update the spoke clusters
 
-The hub sends most spoke settings through Open Cluster Management, so Step 3 covers them. Wait for them to arrive on each spoke first: `kubectl get helmrelease kubedb -n kubeops -o yaml` on the spoke then shows the new address or login. Then update what the hub does not deliver, such as the `cluster-manager-spoke` release. The commands leave releases that already have the new values alone. (A change made only on a spoke to a release that the hub delivers is undone.)
+The hub sends most spoke settings through Open Cluster Management, so Step 3 covers them. Wait for them to arrive on each spoke first: `kubectl get helmrelease kubedb -n kubeops -o yaml` on the spoke then shows the new address or login, and so does `kubectl get helmrepository bootstrap -n kubeops -o yaml` for the address. Then update what the hub does not deliver, such as the `cluster-manager-spoke` release. The commands leave releases that already have the new values alone. (A change made only on a spoke to a release that the hub delivers is undone.)
 
 ```bash
 source registry.sh
@@ -413,7 +424,7 @@ kubectl get petsets.apps.k8s.appscode.com -A -o json | jq -r --arg s "$OLD" '
   | "\(.metadata.namespace)/\(.metadata.name)"'
 ```
 
-It should print nothing. If it lists a PetSet, look for errors in the provisioner log (`kubectl logs -n kubedb kubedb-kubedb-provisioner-0`). Then restart each database with an ops request of its own kind, for example:
+It should print nothing. If it lists a PetSet, look for errors in the provisioner log (`kubectl logs -n kubedb kubedb-kubedb-provisioner-0`). A database with one replica is down while it restarts, so restart one at a time and wait until the request succeeds. Restart each database with an ops request of its own kind, for example:
 
 ```yaml
 apiVersion: ops.kubedb.com/v1alpha1
@@ -477,6 +488,7 @@ You can go back while the old name and login still work, that is, before Step 8.
 1. Swap the values of `OLD` and `NEW`, and of the old and new users and passwords. Run the `export INSTALLER`, `VERSION` and `CHARTS` commands again.
 2. If you go back because the new login does not work, put the old login back in the node settings and pull secrets (Steps 1 and 2).
 3. Run Steps 3 to 6 again. Edit your current `installer-values.yaml`; do not use the `.bak` file, which holds neither the new CA nor the pull secret setting.
+4. Run the checks in Step 7.
 
 ## Not covered
 
@@ -484,5 +496,7 @@ You can go back while the old name and login still work, that is, before Step 8.
 - Images that a chart sets by default and that were never pointed at your registry. Check the running images for public addresses.
 - Changing between a public CA and a private one, in either direction.
 - A new CA without a new address.
+- Removing the old CA from the bundle afterwards. It stays trusted until you do.
+- Images published again under the same tag. The chart check does not compare images.
 - Registries that need client certificates, or that are used without TLS verification.
 - Installations that deploy with Argo CD instead of Flux.
