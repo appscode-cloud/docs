@@ -1,0 +1,282 @@
+---
+layout: docs
+menu:
+  docsplatform_{{.version}}:
+    identifier: selfhost-setup-rotate-registry
+    name: Rotate Registry
+    parent: selfhost-setup
+    weight: 15
+menu_name: docsplatform_{{.version}}
+section_menu_id: selfhost-setup
+---
+
+# Change the Private Registry Address and Login
+
+This guide moves a running KubeDB Platform from one private registry address and login to another, on the platform (hub) cluster and on every cluster connected to it. There is no single command for this: the settings are stored in several places.
+
+> **Draft:** these steps are not yet tested end to end. Try them on a test setup first.
+
+## Add first, remove last
+
+Keep the old address and login working until the very end. Before you start, make sure that:
+
+- the registry answers on both the old and the new DNS name, with the same images and charts;
+- it accepts both the old and the new login on both names;
+- its certificate is valid for the new name.
+
+With this in place, a cluster that is only half updated can still pull, so you can change the address and the login in one pass. Without it, expect image and chart pulls to fail while you work.
+
+## Before you begin
+
+You need `bash`, `kubectl`, `helm`, `jq` 1.6 or newer, an admin kubeconfig for every cluster, and root access to every node.
+
+Save the values the platform was installed with, and keep a backup. Both files contain the registry password, so store them safely.
+
+```bash
+helm get values ace-installer -n kubeops -o yaml > installer-values.yaml
+cp installer-values.yaml installer-values.yaml.bak
+helm list -n kubeops -f '^ace-installer$'   # note the chart version
+```
+
+Set the names used in the commands below:
+
+```bash
+export OLD=old-registry.example.com NEW=new-registry.example.com
+export OLD_USER='<old user>' OLD_PASS='<old password>'
+export NEW_USER='<new user>' NEW_PASS='<new password>'
+```
+
+## Helper functions
+
+Save this as `registry.sh` and load it with `source registry.sh`. Each function works on the cluster that `KUBECONFIG` points to.
+
+```bash
+registry_resources() {
+  printf '%s\n' \
+    helmreleases.helm.toolkit.fluxcd.io helmrepositories.source.toolkit.fluxcd.io \
+    secrets configmaps deployments.apps statefulsets.apps daemonsets.apps cronjobs.batch \
+    petsets.apps.k8s.appscode.com features.ui.k8s.appscode.com clusterchartpresets.charts.x-helm.dev \
+    manifestworkreplicasets.work.open-cluster-management.io manifestworks.work.open-cluster-management.io \
+    managedclusterprofilebindings.profile.k8s.appscode.com managedclustersetprofiles.profile.k8s.appscode.com \
+    addontemplates.addon.open-cluster-management.io addondeploymentconfigs.addon.open-cluster-management.io \
+    klusterlets.operator.open-cluster-management.io clustermanagers.operator.open-cluster-management.io
+  kubectl api-resources --api-group=catalog.kubedb.com -o name 2>/dev/null
+}
+
+# registry_find STRING: list every object that still contains STRING (Secrets are decoded).
+registry_find() {
+  local r
+  for r in $(registry_resources); do
+    kubectl get "$r" -A -o json 2>/dev/null | jq -r --arg s "$1" '
+      .items[]
+      | select(.type != "helm.sh/release.v1")
+      | (if .kind == "Secret" then (.data // {} | map_values(try @base64d catch "")) else {} end) as $decoded
+      | select([del(.metadata, .status), $decoded | .. | strings | contains($s)] | any)
+      | "\(.kind) \(.metadata.namespace // "-")/\(.metadata.name)"'
+  done
+}
+
+# registry_replace RESOURCE FIELD FROM TO: replace FROM with TO inside .spec.FIELD of every object.
+registry_replace() {
+  local res=$1 field=$2 tmp row ns
+  tmp=$(mktemp)
+  kubectl get "$res" -A -o json | jq -c --arg k "$field" --arg f "$3" --arg t "$4" '
+    .items[]
+    | .spec[$k] as $old | select($old != null)
+    | ($old | walk(if type == "string" then split($f) | join($t) else . end)) as $new
+    | select($new != $old)
+    | {ns: (.metadata.namespace // ""), name: .metadata.name, patch: {spec: {($k): $new}}}' |
+    while IFS= read -r row; do
+      jq .patch <<<"$row" >"$tmp"
+      ns=$(jq -r .ns <<<"$row")
+      kubectl patch "$res" "$(jq -r .name <<<"$row")" ${ns:+-n "$ns"} --type merge --patch-file "$tmp" </dev/null
+    done
+  rm -f "$tmp"
+}
+
+# registry_login RESOURCE FIELD OLDUSER OLDPASS NEWUSER NEWPASS: replace a username/password pair inside .spec.FIELD.
+registry_login() {
+  local res=$1 field=$2 tmp row ns
+  tmp=$(mktemp)
+  kubectl get "$res" -A -o json | jq -c --arg k "$field" --arg ou "$3" --arg op "$4" --arg nu "$5" --arg np "$6" '
+    .items[]
+    | .spec[$k] as $old | select($old != null)
+    | ($old | walk(if type == "object" and .username == $ou and .password == $op
+                   then .username = $nu | .password = $np else . end)) as $new
+    | select($new != $old)
+    | {ns: (.metadata.namespace // ""), name: .metadata.name, patch: {spec: {($k): $new}}}' |
+    while IFS= read -r row; do
+      jq .patch <<<"$row" >"$tmp"
+      ns=$(jq -r .ns <<<"$row")
+      kubectl patch "$res" "$(jq -r .name <<<"$row")" ${ns:+-n "$ns"} --type merge --patch-file "$tmp" </dev/null
+    done
+  rm -f "$tmp"
+}
+
+# registry_pull_secret NAME USER PASSWORD SERVER...: write one image pull secret that covers every SERVER.
+registry_pull_secret() {
+  local name=$1 user=$2 pass=$3 ns cfg
+  shift 3
+  cfg=$(jq -nc --arg u "$user" --arg p "$pass" \
+    '{auths: ([$ARGS.positional[] | {(.): {username: $u, password: $p, auth: ("\($u):\($p)" | @base64)}}] | add)}' \
+    --args "$@")
+  for ns in kubedb kubevault; do
+    kubectl get namespace "$ns" >/dev/null 2>&1 || continue
+    kubectl create secret generic "$name" -n "$ns" --type=kubernetes.io/dockerconfigjson \
+      --from-literal=.dockerconfigjson="$cfg" --dry-run=client -o yaml | kubectl apply -f -
+  done
+}
+```
+
+## Step 1: Prepare every node
+
+On every node of every cluster, add the new name and use the new login for both names. For K3s, edit `/etc/rancher/k3s/registries.yaml`:
+
+```yaml
+configs:
+  old-registry.example.com:
+    auth: {username: <new user>, password: <new password>}
+    tls: {ca_file: /etc/rancher/k3s/registry-ca.crt}
+  new-registry.example.com:
+    auth: {username: <new user>, password: <new password>}
+    tls: {ca_file: /etc/rancher/k3s/registry-ca.crt}
+```
+
+Keep any other settings you already have in the file, such as `mirrors`. Then restart one node at a time (`systemctl restart k3s`, or `k3s-agent` on agent nodes) and check a pull before you go to the next node:
+
+```bash
+crictl pull new-registry.example.com/<repository>:<tag>
+```
+
+For other Kubernetes distributions, make the same change in their containerd registry settings.
+
+### If the new certificate is signed by a new CA
+
+Put both CA certificates in one file and use it on the nodes. Then add the same bundle to the platform **before** you change the address: set `registry.certs."ca.crt"` to the bundle in `installer-values.yaml` and follow Step 3 with the address and login unchanged. Wait until everything is ready.
+
+## Step 2: Update the pull secrets
+
+Run this on every cluster. It covers both names, using the secret name set in `registry.imagePullSecrets` (`regcred` below).
+
+```bash
+source registry.sh
+registry_pull_secret regcred "$NEW_USER" "$NEW_PASS" "$OLD" "$NEW"
+```
+
+## Step 3: Update the hub cluster
+
+1. In `installer-values.yaml`, replace the old address with the new one and set the new login under `registry.credentials`:
+
+   ```bash
+   sed -i "s|$OLD|$NEW|g" installer-values.yaml
+   ```
+
+2. Upgrade the installer with the **same chart version**. Preview first with `--dry-run`:
+
+   ```bash
+   helm upgrade ace-installer oci://$NEW/<chart path>/ace-installer --version <installed version> \
+     -n kubeops -f installer-values.yaml \
+     --username "$NEW_USER" --password "$NEW_PASS" --ca-file registry-ca.crt
+   ```
+
+3. Some releases and all cluster profiles keep their own copy of the settings. Update them:
+
+   ```bash
+   source registry.sh
+   hr=helmreleases.helm.toolkit.fluxcd.io
+   sets=managedclustersetprofiles.profile.k8s.appscode.com
+   bindings=managedclusterprofilebindings.profile.k8s.appscode.com
+
+   for target in "$hr values" "$sets features" "$bindings features"; do
+     registry_replace $target "$OLD" "$NEW"
+     registry_login $target "$OLD_USER" "$OLD_PASS" "$NEW_USER" "$NEW_PASS"
+   done
+   ```
+
+4. Wait until every release and repository is ready again:
+
+   ```bash
+   kubectl get helmreleases,helmrepositories -A
+   kubectl get pods -A | grep -vE 'Running|Completed'
+   ```
+
+Do not change the URL of a `HelmRepository` by hand on the hub. The platform updates it together with its login and CA.
+
+## Step 4: Update the spoke clusters
+
+The hub sends most spoke settings through Open Cluster Management, so Step 3 covers them. Wait for them to arrive on each spoke first. Then update what the hub does not deliver, such as the `cluster-manager-spoke` release. The commands leave releases that already have the new values alone. (A change made only on a spoke to a release that the hub delivers is undone.)
+
+```bash
+source registry.sh
+hr=helmreleases.helm.toolkit.fluxcd.io
+registry_replace $hr values "$OLD" "$NEW"
+registry_login $hr values "$OLD_USER" "$OLD_PASS" "$NEW_USER" "$NEW_PASS"
+```
+
+## Step 5: Update imported clusters
+
+A directly imported cluster keeps its own settings. Its `bootstrap` chart repository is created once, at import, and is never updated, so change it by hand: login secret first, then the URL.
+
+```bash
+source registry.sh
+secret=$(kubectl get helmrepository bootstrap -n kubeops -o jsonpath='{.spec.secretRef.name}')
+kubectl create secret generic "$secret" -n kubeops \
+  --from-literal=username="$NEW_USER" --from-literal=password="$NEW_PASS" \
+  --dry-run=client -o yaml | kubectl apply -f -
+# If the CA changes, also put the CA bundle in the secret named in spec.certSecretRef.
+registry_replace helmrepositories.source.toolkit.fluxcd.io url "$OLD" "$NEW"
+
+hr=helmreleases.helm.toolkit.fluxcd.io
+registry_replace $hr values "$OLD" "$NEW"
+registry_login $hr values "$OLD_USER" "$OLD_PASS" "$NEW_USER" "$NEW_PASS"
+```
+
+If this repository has no `secretRef` yet, create the secret and add the reference before you change the URL. A repository that cannot log in blocks the releases that would fix it.
+
+## Step 6: Restart databases
+
+KubeDB updates the database PetSets with the new image address, but running database pods keep the old one until they are restarted. Restart each database with an ops request of its own kind, for example:
+
+```yaml
+apiVersion: ops.kubedb.com/v1alpha1
+kind: MySQLOpsRequest
+metadata:
+  name: restart-my-db
+  namespace: demo
+spec:
+  type: Restart
+  databaseRef:
+    name: my-db
+```
+
+## Step 7: Check before you remove anything
+
+On every cluster, nothing should still hold the old address or password:
+
+```bash
+source registry.sh
+registry_find "$OLD"
+registry_find "$OLD_PASS"
+kubectl get pods -A -o json | jq -r '.items[].spec | (.containers + (.initContainers // []))[].image' | grep -F "$OLD"
+```
+
+- On the hub, `ManifestWork` objects are copies. They change when their profile changes.
+- Update anything you created yourself, for example a pull secret that a database refers to.
+
+Then check the registry's access log. It should show no request for the old name or with the old login.
+
+## Step 8: Remove the old name and login
+
+1. Remove the old login, then the old DNS name, from the registry.
+2. Remove the old entry from `registries.yaml` on every node and restart one node at a time.
+3. Remove the old name from the pull secrets: `registry_pull_secret regcred "$NEW_USER" "$NEW_PASS" "$NEW"`.
+4. Keep the updated `installer-values.yaml` for the next platform upgrade. An old copy brings the old address back.
+
+## Roll back
+
+While the old address and login still work, run Steps 3 to 5 with the `OLD` and `NEW` values swapped, and use `installer-values.yaml.bak` for the installer.
+
+## Not covered
+
+- Images that the Kubernetes distribution pulls for itself (for example K3s system images).
+- Images that a chart sets by default and that were never pointed at your registry. Check the running images for public addresses.
