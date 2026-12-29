@@ -14,7 +14,7 @@ section_menu_id: selfhost-setup
 
 This guide moves a running KubeDB Platform from one private registry address and login to another, on the platform (hub) cluster and on every cluster connected to it. There is no single command for this: the settings are stored in several places.
 
-> **Draft:** these steps are not yet tested end to end. Try them on a test setup first.
+These steps were tested on K3s clusters: one hub, two spoke clusters and one imported cluster. Expect platform pods to restart several times while you work.
 
 ## Add first, remove last
 
@@ -83,7 +83,7 @@ registry_replace() {
   kubectl get "$res" -A -o json | jq -c --arg k "$field" --arg f "$3" --arg t "$4" '
     .items[]
     | .spec[$k] as $old | select($old != null)
-    | ($old | walk(if type == "string" then split($f) | join($t) else . end)) as $new
+    | ($old | walk(if type != "string" or (($t | contains($f)) and contains($t)) then . else split($f) | join($t) end)) as $new
     | select($new != $old)
     | {ns: (.metadata.namespace // ""), name: .metadata.name, patch: {spec: {($k): $new}}}' |
     while IFS= read -r row; do
@@ -152,7 +152,22 @@ For other Kubernetes distributions, make the same change in their containerd reg
 
 ### If the new certificate is signed by a new CA
 
-Put both CA certificates in one file and use it on the nodes. Then add the same bundle to the platform **before** you change the address: set `registry.certs."ca.crt"` to the bundle in `installer-values.yaml` and follow Step 3 with the address and login unchanged. Wait until everything is ready.
+Save the current CA as `old-ca.crt`, and put both the old and the new CA in `registry-ca.crt`. Use the bundle on the nodes. The platform also needs it **before** you change the address:
+
+1. In `installer-values.yaml`, set `registry.certs."ca.crt"` to the bundle, and upgrade the installer (Step 3, item 2) with the old address.
+2. Replace the CA in the releases and cluster profiles, on the hub and on every imported cluster. Imported clusters have no cluster profiles, so they report an unknown resource type for those two lines:
+
+   ```bash
+   source registry.sh
+   for target in "helmreleases.helm.toolkit.fluxcd.io values" \
+     "managedclustersetprofiles.profile.k8s.appscode.com features" \
+     "managedclusterprofilebindings.profile.k8s.appscode.com features"; do
+     registry_replace $target "$(cat old-ca.crt)" "$(cat registry-ca.crt)"
+   done
+   ```
+
+3. On every imported cluster, also put the bundle in the secret named in `spec.certSecretRef` of the `bootstrap` repository.
+4. Wait until everything is ready.
 
 ## Step 2: Update the pull secrets
 
@@ -162,6 +177,14 @@ Run this on every cluster. It covers both names, using the secret name set in `r
 source registry.sh
 registry_pull_secret regcred "$NEW_USER" "$NEW_PASS" "$OLD" "$NEW"
 ```
+
+Then check that KubeDB's operator uses this secret. It reads image manifests from the registry itself, so the node settings are not enough for it:
+
+```bash
+kubectl get statefulset -n kubedb kubedb-kubedb-provisioner -o yaml | grep image-pull-secrets
+```
+
+If nothing is listed, set `global.imagePullSecrets` of the `kubedb` release to `[{name: regcred}]` before you go on: in the cluster profiles on the hub for spoke clusters, and in the release itself on the hub and on imported clusters. Without it the operator gets `401 Unauthorized` and stops reconciling databases.
 
 ## Step 3: Update the hub cluster
 
@@ -193,7 +216,7 @@ registry_pull_secret regcred "$NEW_USER" "$NEW_PASS" "$OLD" "$NEW"
    done
    ```
 
-4. Wait until every release and repository is ready again:
+4. Wait until every release and repository is ready again. This can take 10 minutes or more:
 
    ```bash
    kubectl get helmreleases,helmrepositories -A
@@ -235,7 +258,14 @@ If this repository has no `secretRef` yet, create the secret and add the referen
 
 ## Step 6: Restart databases
 
-KubeDB updates the database PetSets with the new image address, but running database pods keep the old one until they are restarted. Restart each database with an ops request of its own kind, for example:
+KubeDB updates the database PetSets with the new image address, but running database pods keep the old one until they are restarted. First check that no PetSet still has the old address:
+
+```bash
+kubectl get petsets.apps.k8s.appscode.com -A -o json \
+  | jq -r '.items[] | "\(.metadata.namespace)/\(.metadata.name) \(.spec.template.spec.containers[0].image)"'
+```
+
+If one does, look for errors in the provisioner log (`kubectl logs -n kubedb kubedb-kubedb-provisioner-0`). Then restart each database with an ops request of its own kind, for example:
 
 ```yaml
 apiVersion: ops.kubedb.com/v1alpha1
@@ -251,26 +281,38 @@ spec:
 
 ## Step 7: Check before you remove anything
 
-On every cluster, nothing should still hold the old address or password:
+On every cluster:
 
 ```bash
 source registry.sh
 registry_find "$OLD"
 registry_find "$OLD_PASS"
-kubectl get pods -A -o json | jq -r '.items[].spec | (.containers + (.initContainers // []))[].image' | grep -F "$OLD"
+kubectl get pods -A -o json | jq -r '.items[] | .spec | (.containers + (.initContainers // []))[].image' | grep -F "$OLD"
 ```
 
+Expect only one result: the pull secret from Step 2, which still lists both names. Anything else is not updated yet.
+
 - On the hub, `ManifestWork` objects are copies. They change when their profile changes.
+- A running image with the old name is usually a database pod that is not restarted yet.
 - Update anything you created yourself, for example a pull secret that a database refers to.
 
-Then check the registry's access log. It should show no request for the old name or with the old login.
+Then check the registry's access log. It should show no request for the old name or with the old login. A `401` without a user name is normal: it is the first request of a pull, before the login is sent.
 
 ## Step 8: Remove the old name and login
 
 1. Remove the old login, then the old DNS name, from the registry.
 2. Remove the old entry from `registries.yaml` on every node and restart one node at a time.
-3. Remove the old name from the pull secrets: `registry_pull_secret regcred "$NEW_USER" "$NEW_PASS" "$NEW"`.
-4. Keep the updated `installer-values.yaml` for the next platform upgrade. An old copy brings the old address back.
+3. Remove the old name from the pull secrets on every cluster: `registry_pull_secret regcred "$NEW_USER" "$NEW_PASS" "$NEW"`.
+4. On every cluster, make Flux download all charts again, to prove that nothing depends on the old name or login:
+
+   ```bash
+   kubectl rollout restart deployment/source-controller -n flux-system
+   kubectl rollout status deployment/source-controller -n flux-system
+   kubectl get helmcharts.source.toolkit.fluxcd.io -A
+   ```
+
+   Every chart should become ready again.
+5. Keep the updated `installer-values.yaml` for the next platform upgrade. An old copy brings the old address back.
 
 ## Roll back
 
