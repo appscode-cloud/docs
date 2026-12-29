@@ -14,7 +14,7 @@ section_menu_id: selfhost-setup
 
 This guide moves a running KubeDB Platform from one private registry address and login to another, on the platform (hub) cluster and on every cluster connected to it. There is no single command for this: the settings are stored in several places.
 
-These steps were tested on K3s clusters: one hub, two spoke clusters and one imported cluster. Some commands were added or changed after that run and were checked with dry runs only. Expect platform pods to restart several times while you work.
+These steps were tested on K3s clusters: one hub, two spoke clusters and one imported cluster. Offline installations and the restart of the platform's own databases were not part of the test. Expect platform pods to restart several times while you work.
 
 ## Add first, remove last
 
@@ -392,11 +392,11 @@ registry_login $hr values "$OLD_USER" "$OLD_PASS" "$NEW_USER" "$NEW_PASS"
 
 ## Step 6: Restart databases
 
-KubeDB updates the database PetSets with the new image address, but running database pods keep the old one until they are restarted. First check that no PetSet still has the old address:
+KubeDB updates the database PetSets with the new image address, but running database pods keep the old one until they are restarted. On the hub this includes the platform's own databases in the `ace` namespace; restarting them interrupts the platform for a short time. First check that no PetSet still has the old address:
 
 ```bash
 kubectl get petsets.apps.k8s.appscode.com -A -o json | jq -r --arg s "$OLD" '
-  .items[] | select([.spec.template.spec | (.containers + (.initContainers // []))[].image | contains($s)] | any)
+  .items[] | select([.spec.template.spec | (.containers + (.initContainers // []))[] | (.image // "") | contains($s)] | any)
   | "\(.metadata.namespace)/\(.metadata.name)"'
 ```
 
@@ -422,7 +422,8 @@ On every cluster:
 source registry.sh
 registry_find "$OLD"
 registry_find "$OLD_PASS"
-kubectl get pods -A -o json | jq -r '.items[] | .spec | (.containers + (.initContainers // []))[].image' | grep -F "$OLD"
+kubectl get pods -A --field-selector=status.phase!=Succeeded -o json | jq -r '.items[] | "\(.metadata.namespace)/\(.metadata.name)" as $pod
+  | .spec | (.containers + (.initContainers // []))[] | "\($pod) \(.image // "")"' | grep -F "$OLD"
 ```
 
 The first command should list only the pull secrets from Step 2, which still hold both names: one in `kubedb`, and one in `kubevault` if you have that namespace. The other two should print nothing (skip the second if the password did not change). Anything else is not updated yet.
