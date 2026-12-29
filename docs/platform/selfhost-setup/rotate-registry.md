@@ -14,7 +14,7 @@ section_menu_id: selfhost-setup
 
 This guide moves a running KubeDB Platform from one private registry address and login to another, on the platform (hub) cluster and on every cluster connected to it. There is no single command for this: the settings are stored in several places.
 
-These steps were tested on K3s clusters: one hub, two spoke clusters and one imported cluster. Offline installations and the restart of the platform's own databases were not part of the test. Expect platform pods to restart several times while you work.
+These steps were tested on K3s clusters: one hub, two spoke clusters and one imported cluster. The test changed the address, login and CA together. Changing only one of them, offline installations and the restart of the platform's own databases were not tested. Expect platform pods to restart several times while you work.
 
 ## Add first, remove last
 
@@ -24,15 +24,23 @@ Keep the old address and login working until the very end. Before you start, mak
 - it accepts both the old and the new login on both names;
 - its certificate is valid for the new name.
 
+If the certificate authority (CA) changes too, the old name must keep serving the certificate from the old CA until Step 8. Only the new name serves the certificate from the new CA.
+
 With this in place, a cluster that is only half updated can still pull, so you can change the address and the login in one pass. Without it, expect image and chart pulls to fail while you work.
 
 Neither name may contain the other. For example, you cannot change `registry.example.com` to `new.registry.example.com` with these commands. A name is a host with an optional port.
 
-To change only a password, create a second user with the new password, because one user cannot have two passwords at once.
+To change only a password, create a second user with the new password, because one user cannot have two passwords at once. Keep the address, so `OLD` and `NEW` are the same, and then:
+
+- write one entry per name in the node settings (Step 1);
+- skip Step 6 and the two checks in Step 7 that search for `$OLD`;
+- in Step 8, remove **only** the old login. Keep the DNS name, the node settings and the pull secrets.
+
+If you change only the address and keep the login, do not remove the login in Step 8.
 
 ## Before you begin
 
-You need `bash`, `kubectl`, `helm`, `jq` 1.6 or newer, an admin kubeconfig for every cluster, and root access to every node.
+You need `bash`, `kubectl`, `helm` 3.13 or newer, `jq` 1.6 or newer, an admin kubeconfig for every cluster, and root access to every node.
 
 Set the names used in the commands below, with `KUBECONFIG` pointing to the hub:
 
@@ -45,6 +53,7 @@ export INSTALLER=$(helm list -n kubeops -q | grep -E '^(ace|akp)-installer$')
 export VERSION=$(helm list -n kubeops -f "^$INSTALLER\$" -o json | jq -r '.[0].chart' | sed "s/^$INSTALLER-//")
 export CHARTS=$(kubectl get helmrepository bootstrap -n kubeops -o jsonpath='{.spec.url}' | sed "s|$OLD|$NEW|")
 echo "$INSTALLER $VERSION $CHARTS"
+[[ $CHARTS == *"$NEW"* ]] || echo "STOP: the chart URL does not contain NEW. Check OLD and NEW."
 ```
 
 Save the values the platform was installed with, and keep a backup. Both files contain the registry password, so store them safely.
@@ -151,7 +160,7 @@ registry_login() {
 # registry_pull_secret NAME USER PASSWORD SERVER...: add a login for every SERVER to an image pull secret.
 # Logins that the secret already has for other servers are kept.
 registry_pull_secret() {
-  local name=$1 user=$2 pass=$3 ns cfg old
+  local name=$1 user=$2 pass=$3 ns cfg old found
   [ -n "$name" ] && [ -n "$user" ] && [ -n "$pass" ] && [ -n "$4" ] ||
     { echo "registry_pull_secret: NAME USER PASSWORD SERVER... are required" >&2; return 1; }
   shift 3
@@ -159,8 +168,11 @@ registry_pull_secret() {
     '{auths: ([$ARGS.positional[] | {(.): {username: $u, password: $p, auth: ("\($u):\($p)" | @base64)}}] | add)}' \
     --args "$@")
   for ns in kubedb kubevault; do
-    kubectl get namespace "$ns" >/dev/null 2>&1 || continue
-    old=$(kubectl get secret "$name" -n "$ns" --ignore-not-found -o json | jq -c '.data[".dockerconfigjson"] // empty | @base64d | fromjson')
+    found=$(kubectl get namespace "$ns" --ignore-not-found -o name) || return 1
+    [ -n "$found" ] || continue
+    # Stop if the secret cannot be read: replacing it blindly would drop its other logins.
+    old=$(kubectl get secret "$name" -n "$ns" --ignore-not-found -o json) || return 1
+    old=$(jq -c '.data[".dockerconfigjson"] // empty | @base64d | fromjson' <<<"$old") || return 1
     [ -n "$old" ] || old='{}'
     jq -nc --argjson a "$old" --argjson b "$cfg" '{auths: (($a.auths // {}) + $b.auths)}' |
       kubectl create secret generic "$name" -n "$ns" --type=kubernetes.io/dockerconfigjson \
@@ -172,9 +184,10 @@ registry_pull_secret() {
 registry_forget_server() {
   local ns cfg
   [ -n "$1" ] && [ -n "$2" ] || { echo "registry_forget_server: NAME SERVER are required" >&2; return 1; }
+  [ "$2" != "${NEW:-}" ] || { echo "registry_forget_server: $2 is the address in use" >&2; return 1; }
   for ns in kubedb kubevault; do
-    cfg=$(kubectl get secret "$1" -n "$ns" --ignore-not-found -o json |
-      jq -c --arg s "$2" '.data[".dockerconfigjson"] // empty | @base64d | fromjson | del(.auths[$s])')
+    cfg=$(kubectl get secret "$1" -n "$ns" --ignore-not-found -o json) || return 1
+    cfg=$(jq -c --arg s "$2" '.data[".dockerconfigjson"] // empty | @base64d | fromjson | del(.auths[$s])' <<<"$cfg") || return 1
     [ -n "$cfg" ] || continue
     printf '%s' "$cfg" | kubectl create secret generic "$1" -n "$ns" --type=kubernetes.io/dockerconfigjson \
       --from-file=.dockerconfigjson=/dev/stdin --dry-run=client -o yaml | kubectl apply -f -
@@ -298,7 +311,7 @@ If nothing is listed, the operator gets `401 Unauthorized` and stops reconciling
   done
   ```
 
-- Set `registry.imagePullSecrets` to `[regcred]` in `installer-values.yaml`, so that clusters you import later get the secret too.
+- Add `regcred` to `registry.imagePullSecrets` in `installer-values.yaml`, so that clusters you import later get the secret too.
 
 ## Step 3: Update the hub cluster
 
@@ -360,7 +373,7 @@ Do not change the URL of a `HelmRepository` by hand on the hub. The platform upd
 
 ## Step 4: Update the spoke clusters
 
-The hub sends most spoke settings through Open Cluster Management, so Step 3 covers them. Wait for them to arrive on each spoke first. Then update what the hub does not deliver, such as the `cluster-manager-spoke` release. The commands leave releases that already have the new values alone. (A change made only on a spoke to a release that the hub delivers is undone.)
+The hub sends most spoke settings through Open Cluster Management, so Step 3 covers them. Wait for them to arrive on each spoke first: `kubectl get helmrelease kubedb -n kubeops -o yaml` on the spoke then shows the new address or login. Then update what the hub does not deliver, such as the `cluster-manager-spoke` release. The commands leave releases that already have the new values alone. (A change made only on a spoke to a release that the hub delivers is undone.)
 
 ```bash
 source registry.sh
@@ -435,14 +448,17 @@ The first command should list only the pull secrets from Step 2, which still hol
 Then make Flux download every chart again, on every cluster. This proves, while you can still go back, that the new name, login and CA work:
 
 ```bash
-since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+downloads() {
+  kubectl get helmcharts.source.toolkit.fluxcd.io -A -o json |
+    jq -c '[.items[] | {key: "\(.metadata.namespace)/\(.metadata.name)", value: .status.artifact.lastUpdateTime}] | from_entries'
+}
+before=$(downloads)
 kubectl rollout restart deployment/source-controller -n flux-system
 kubectl rollout status deployment/source-controller -n flux-system
-kubectl get helmcharts.source.toolkit.fluxcd.io -A -o json | jq -r --arg t "$since" '
-  .items[] | select((.status.artifact.lastUpdateTime // "") < $t) | "\(.metadata.namespace)/\(.metadata.name)"'
+downloads | jq -r --argjson b "$before" 'to_entries[] | select(.value == $b[.key]) | .key'
 ```
 
-Repeat the last command until it prints nothing: each listed chart has not been downloaded again yet. If one stays, `kubectl describe` it to see why.
+Repeat the last `downloads | jq` command until it prints nothing: each listed chart has not been downloaded again yet. If one stays, `kubectl describe` it to see why.
 
 Then check the registry's access log. It should show no request for the old name or with the old login. A `401` without a user name is normal: it is the first request of a pull, before the login is sent.
 
@@ -452,6 +468,7 @@ Then check the registry's access log. It should show no request for the old name
 2. Remove the old entry from `registries.yaml` on every node and restart one node at a time.
 3. Remove the old name from the pull secrets on every cluster: `registry_forget_server regcred "$OLD"`.
 4. Keep the updated `installer-values.yaml` for the next platform upgrade. An old copy brings the old address back.
+5. Check once more: repeat the chart download from Step 7 on every cluster, and pull one image on every node with `crictl pull`.
 
 ## Roll back
 
@@ -465,6 +482,7 @@ You can go back while the old name and login still work, that is, before Step 8.
 
 - Images that the Kubernetes distribution pulls for itself (for example K3s system images).
 - Images that a chart sets by default and that were never pointed at your registry. Check the running images for public addresses.
-- Changing from a public CA to a private one. The releases and profiles have no CA setting to replace.
+- Changing between a public CA and a private one, in either direction.
+- A new CA without a new address.
 - Registries that need client certificates, or that are used without TLS verification.
 - Installations that deploy with Argo CD instead of Flux.
