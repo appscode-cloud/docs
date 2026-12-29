@@ -14,7 +14,7 @@ section_menu_id: selfhost-setup
 
 This guide moves a running KubeDB Platform from one private registry address and login to another, on the platform (hub) cluster and on every cluster connected to it. There is no single command for this: the settings are stored in several places.
 
-These steps were tested on K3s clusters: one hub, two spoke clusters and one imported cluster. Expect platform pods to restart several times while you work.
+These steps were tested on K3s clusters: one hub, two spoke clusters and one imported cluster. Some commands were added or changed after that run and were checked with dry runs only. Expect platform pods to restart several times while you work.
 
 ## Add first, remove last
 
@@ -26,7 +26,9 @@ Keep the old address and login working until the very end. Before you start, mak
 
 With this in place, a cluster that is only half updated can still pull, so you can change the address and the login in one pass. Without it, expect image and chart pulls to fail while you work.
 
-Neither name may contain the other. For example, you cannot change `registry.example.com` to `new.registry.example.com` with these commands.
+Neither name may contain the other. For example, you cannot change `registry.example.com` to `new.registry.example.com` with these commands. A name is a host with an optional port.
+
+To change only a password, create a second user with the new password, because one user cannot have two passwords at once.
 
 ## Before you begin
 
@@ -51,6 +53,24 @@ Save the values the platform was installed with, and keep a backup. Both files c
 helm get values $INSTALLER -n kubeops -o yaml > installer-values.yaml
 cp installer-values.yaml installer-values.yaml.bak
 ```
+
+Save the CA that the platform trusts today. The file stays empty, and `CA` stays unset, if the registry certificate is signed by a public CA:
+
+```bash
+helm get values $INSTALLER -n kubeops -o json | jq -r '.registry.certs["ca.crt"] // empty' > old-ca.crt
+cp old-ca.crt registry-ca.crt
+export CA=$([ -s registry-ca.crt ] && echo registry-ca.crt)
+```
+
+If the new certificate is signed by a **new** CA, put that CA certificate in `new-ca.crt` and build a file with both:
+
+```bash
+[ -s new-ca.crt ] && cat old-ca.crt new-ca.crt > registry-ca.crt
+export CA=registry-ca.crt
+grep -c 'BEGIN CERTIFICATE' old-ca.crt registry-ca.crt
+```
+
+The second number must be larger than the first. If it is not, `new-ca.crt` is missing or empty.
 
 ## Helper functions
 
@@ -128,10 +148,10 @@ registry_login() {
     registry_patch "$1"
 }
 
-# registry_pull_secret NAME USER PASSWORD SERVER...: write one image pull secret that covers every SERVER.
-# It replaces the secret, so add back any other registry that the secret listed.
+# registry_pull_secret NAME USER PASSWORD SERVER...: add a login for every SERVER to an image pull secret.
+# Logins that the secret already has for other servers are kept.
 registry_pull_secret() {
-  local name=$1 user=$2 pass=$3 ns cfg
+  local name=$1 user=$2 pass=$3 ns cfg old
   [ -n "$name" ] && [ -n "$user" ] && [ -n "$pass" ] && [ -n "$4" ] ||
     { echo "registry_pull_secret: NAME USER PASSWORD SERVER... are required" >&2; return 1; }
   shift 3
@@ -140,41 +160,59 @@ registry_pull_secret() {
     --args "$@")
   for ns in kubedb kubevault; do
     kubectl get namespace "$ns" >/dev/null 2>&1 || continue
-    kubectl create secret generic "$name" -n "$ns" --type=kubernetes.io/dockerconfigjson \
-      --from-literal=.dockerconfigjson="$cfg" --dry-run=client -o yaml | kubectl apply -f -
+    old=$(kubectl get secret "$name" -n "$ns" --ignore-not-found -o json | jq -c '.data[".dockerconfigjson"] // empty | @base64d | fromjson')
+    [ -n "$old" ] || old='{}'
+    jq -nc --argjson a "$old" --argjson b "$cfg" '{auths: (($a.auths // {}) + $b.auths)}' |
+      kubectl create secret generic "$name" -n "$ns" --type=kubernetes.io/dockerconfigjson \
+        --from-file=.dockerconfigjson=/dev/stdin --dry-run=client -o yaml | kubectl apply -f -
   done
 }
 
-# registry_charts URL USER PASSWORD [CA_FILE]: compare the charts this cluster runs with what URL serves.
+# registry_forget_server NAME SERVER: remove the login for SERVER from an image pull secret.
+registry_forget_server() {
+  local ns cfg
+  [ -n "$1" ] && [ -n "$2" ] || { echo "registry_forget_server: NAME SERVER are required" >&2; return 1; }
+  for ns in kubedb kubevault; do
+    cfg=$(kubectl get secret "$1" -n "$ns" --ignore-not-found -o json |
+      jq -c --arg s "$2" '.data[".dockerconfigjson"] // empty | @base64d | fromjson | del(.auths[$s])')
+    [ -n "$cfg" ] || continue
+    printf '%s' "$cfg" | kubectl create secret generic "$1" -n "$ns" --type=kubernetes.io/dockerconfigjson \
+      --from-file=.dockerconfigjson=/dev/stdin --dry-run=client -o yaml | kubectl apply -f -
+  done
+}
+
+# registry_charts URL USER PASSWORD [CA_FILE]: compare the charts that Flux holds on this cluster with what URL serves.
 registry_charts() {
-  local chart version digest dir got
+  local chart version digest dir got err n=0
   [ -n "$1" ] || { echo "registry_charts: no chart URL" >&2; return 1; }
-  kubectl get helmcharts.source.toolkit.fluxcd.io -A -o json |
-    jq -r '.items[] | select(.status.artifact) | "\(.spec.chart) \(.status.artifact.revision) \(.status.artifact.digest)"' |
-    sort -u |
-    while read -r chart version digest; do
-      dir=$(mktemp -d)
-      if helm pull "$1/$chart" --version "${version%%+*}" ${2:+--username "$2" --password "$3"} ${4:+--ca-file "$4"} -d "$dir" >/dev/null 2>&1 </dev/null; then
-        got=sha256:$(sha256sum "$dir"/*.tgz | cut -d' ' -f1)
-        [ "$got" = "$digest" ] || echo "DIFFERENT $chart $version"
-      else
-        echo "MISSING $chart $version"
-      fi
-      rm -rf "$dir"
-    done
+  [ -z "${4:-}" ] || [ -s "$4" ] || { echo "registry_charts: CA file $4 is missing or empty" >&2; return 1; }
+  while read -r chart version digest; do
+    n=$((n + 1))
+    dir=$(mktemp -d)
+    if err=$(helm pull "$1/$chart" --version "${version%%+*}" ${2:+--username "$2" --password "$3"} ${4:+--ca-file "$4"} -d "$dir" 2>&1 >/dev/null </dev/null); then
+      got=sha256:$(sha256sum "$dir"/*.tgz | cut -d' ' -f1)
+      [ "$got" = "$digest" ] || echo "DIFFERENT $chart $version"
+    else
+      echo "MISSING $chart $version: $(tail -n 1 <<<"$err")"
+    fi
+    rm -rf "$dir"
+  done < <(kubectl get helmcharts.source.toolkit.fluxcd.io -A -o json |
+    jq -r '.items[] | select(.status.artifact) | "\(.spec.chart) \(.status.artifact.revision) \(.status.artifact.digest)"' | sort -u)
+  echo "compared $n charts"
+  [ "$n" -gt 0 ]
 }
 ```
 
 ## Check that the new address serves the same charts
 
-Flux downloads every chart again when the address changes. If the new address serves different content under a version number that you run now, for example because the version was published again, the platform is upgraded while you only meant to move it. Run this on every cluster before you change anything:
+Flux downloads charts again during this change, because it restarts with its new image address. If the new address serves different content under a version number that you run now, for example because the version was published again, the platform is upgraded while you only meant to move it. Run this on every cluster before you change anything:
 
 ```bash
 source registry.sh
-registry_charts "$CHARTS" "$NEW_USER" "$NEW_PASS" registry-ca.crt
+registry_charts "$CHARTS" "$NEW_USER" "$NEW_PASS" "$CA"
 ```
 
-Leave out the last argument if the certificate is signed by a public CA. The command should print nothing. Fix every `MISSING` or `DIFFERENT` chart in the new registry, for example by copying it from the old one, before you continue.
+The command should print only `compared N charts`. Fix every `MISSING` or `DIFFERENT` chart in the new registry, for example by copying it from the old one, before you continue. A chart from a repository that is not the platform's shows as `MISSING`; check it against its own repository. The installer chart is checked in Step 3.
 
 ## Step 1: Prepare every node
 
@@ -184,15 +222,15 @@ On every node of every cluster, add the new name and use the new login for both 
 configs:
   old-registry.example.com:
     auth: {username: new-user, password: new-password}
-    tls: {ca_file: /etc/rancher/k3s/registry-ca.crt} # the CA file you use today, or the new bundle
+    tls: {ca_file: /etc/rancher/k3s/reg-ca.crt} # keep the path you use today
   new-registry.example.com:
     auth: {username: new-user, password: new-password}
-    tls: {ca_file: /etc/rancher/k3s/registry-ca.crt}
+    tls: {ca_file: /etc/rancher/k3s/reg-ca.crt}
 ```
 
-Leave `tls` out if the certificate is signed by a public CA. If the certificate authority changes, first create the bundle described below and copy it to every node.
+Leave `tls` out if the certificate is signed by a public CA. If the certificate authority changes, copy `registry-ca.crt` to the `ca_file` path on every node.
 
-Keep any other settings you already have in the file, such as `mirrors`. Then restart one node at a time (`systemctl restart k3s`, or `k3s-agent` on agent nodes) and check a pull before you go to the next node:
+Keep any other settings you already have in the file. If `mirrors` entries point to the old name, point them to the new one. Then restart one node at a time (`systemctl restart k3s`, or `k3s-agent` on agent nodes) and check a pull before you go to the next node:
 
 ```bash
 crictl pull new-registry.example.com/some/image:tag
@@ -201,14 +239,6 @@ crictl pull new-registry.example.com/some/image:tag
 For other Kubernetes distributions, make the same change in their containerd registry settings.
 
 ### If the new certificate is signed by a new CA
-
-Create both files before you edit the nodes. `old-ca.crt` is the CA the platform uses now, and `registry-ca.crt` holds the old and the new CA:
-
-```bash
-helm get values $INSTALLER -n kubeops -o json | jq -r '.registry.certs["ca.crt"] // empty' > old-ca.crt
-cat old-ca.crt new-ca.crt > registry-ca.crt
-grep -c 'BEGIN CERTIFICATE' old-ca.crt registry-ca.crt # both must be 1 or more
-```
 
 After the nodes, and **before** you change the address, give the platform the bundle too:
 
@@ -224,12 +254,19 @@ After the nodes, and **before** you change the address, give the platform the bu
    done
    ```
 
-3. On every imported cluster, also put the bundle in the secret named in `spec.certSecretRef` of the `bootstrap` repository.
+3. On every imported cluster, also put the bundle in the secret of the `bootstrap` repository:
+
+   ```bash
+   cs=$(kubectl get helmrepository bootstrap -n kubeops -o jsonpath='{.spec.certSecretRef.name}')
+   kubectl create secret generic "$cs" -n kubeops --from-file=ca.crt=registry-ca.crt \
+     --dry-run=client -o yaml | kubectl apply -f -
+   ```
+
 4. Wait until everything is ready.
 
 ## Step 2: Update the pull secrets
 
-Run this on every cluster. It covers both names, using the secret name set in `registry.imagePullSecrets` (`regcred` below).
+Run this on every cluster. It adds the new login for both names to the secret named in `registry.imagePullSecrets` (`regcred` below), and keeps its logins for other registries.
 
 ```bash
 source registry.sh
@@ -273,15 +310,22 @@ If nothing is listed, the operator gets `401 Unauthorized` and stops reconciling
 
    `regcache` has its own `username` and `password`, and `options` can hold a copy of the settings. Update them too if they use the old login or address.
 
-2. Upgrade the installer with the **same chart version**. Preview first by adding `--dry-run`:
+2. Upgrade the installer with the **same chart version**. First compare what the upgrade would apply with what is installed:
 
    ```bash
-   helm upgrade $INSTALLER $CHARTS/$INSTALLER --version $VERSION \
-     -n kubeops -f installer-values.yaml \
-     --username "$NEW_USER" --password "$NEW_PASS" --ca-file registry-ca.crt
+   upgrade() {
+     helm upgrade $INSTALLER $CHARTS/$INSTALLER --version $VERSION -n kubeops -f installer-values.yaml \
+       --username "$NEW_USER" --password "$NEW_PASS" ${CA:+--ca-file $CA} "$@"
+   }
+   diff <(helm get manifest $INSTALLER -n kubeops) \
+        <(upgrade --dry-run=server | awk '/^NOTES:/{m=0} m; /^MANIFEST:/{m=1}')
    ```
 
-   Leave out `--ca-file` if the certificate is signed by a public CA.
+   Only registry settings may differ: addresses, logins, CA and pull secrets. Anything else, such as a chart version, means that the chart published under this version has changed. Stop there. If the differences are as expected, apply them:
+
+   ```bash
+   upgrade
+   ```
 
 3. Some releases and all cluster profiles keep their own copy of the settings. Update them:
 
@@ -304,7 +348,13 @@ If nothing is listed, the operator gets `401 Unauthorized` and stops reconciling
    kubectl get pods -A | grep -vE 'Running|Completed'
    ```
 
-5. Offline installations also have the `acaas` release, which no other step updates. Change the address in `acaas-values.yaml` and upgrade `acaas` with the same chart version, as in the offline installation instructions.
+5. Offline installations also have the `acaas` release, which no other step updates. Change the address in `acaas-values.yaml` and upgrade it with the same chart version:
+
+   ```bash
+   acaas=$(helm list -n ace -f '^acaas$' -o json | jq -r '.[0].chart' | sed 's/^acaas-//')
+   helm upgrade acaas $CHARTS/acaas --version "$acaas" -n ace -f acaas-values.yaml \
+     --username "$NEW_USER" --password "$NEW_PASS" ${CA:+--ca-file $CA}
+   ```
 
 Do not change the URL of a `HelmRepository` by hand on the hub. The platform updates it together with its login and CA.
 
@@ -381,32 +431,39 @@ The first command should list only the pull secrets from Step 2, which still hol
 - A running image with the old name is usually a database pod that is not restarted yet.
 - Update anything you created yourself, for example a pull secret that a database refers to.
 
+Then make Flux download every chart again, on every cluster. This proves, while you can still go back, that the new name, login and CA work:
+
+```bash
+since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+kubectl rollout restart deployment/source-controller -n flux-system
+kubectl rollout status deployment/source-controller -n flux-system
+kubectl get helmcharts.source.toolkit.fluxcd.io -A -o json | jq -r --arg t "$since" '
+  .items[] | select((.status.artifact.lastUpdateTime // "") < $t) | "\(.metadata.namespace)/\(.metadata.name)"'
+```
+
+Repeat the last command until it prints nothing: each listed chart has not been downloaded again yet. If one stays, `kubectl describe` it to see why.
+
 Then check the registry's access log. It should show no request for the old name or with the old login. A `401` without a user name is normal: it is the first request of a pull, before the login is sent.
 
 ## Step 8: Remove the old name and login
 
 1. Remove the old login, then the old DNS name, from the registry.
 2. Remove the old entry from `registries.yaml` on every node and restart one node at a time.
-3. Remove the old name from the pull secrets on every cluster: `registry_pull_secret regcred "$NEW_USER" "$NEW_PASS" "$NEW"`.
-4. On every cluster, make Flux download all charts again, to prove that nothing depends on the old name or login:
-
-   ```bash
-   since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-   kubectl rollout restart deployment/source-controller -n flux-system
-   kubectl rollout status deployment/source-controller -n flux-system
-   kubectl get helmcharts.source.toolkit.fluxcd.io -A -o json | jq -r --arg t "$since" '
-     .items[] | select((.status.artifact.lastUpdateTime // "") < $t) | "\(.metadata.namespace)/\(.metadata.name)"'
-   ```
-
-   Repeat the last command until it prints nothing. Every listed chart has not been downloaded again yet.
-5. Keep the updated `installer-values.yaml` for the next platform upgrade. An old copy brings the old address back.
+3. Remove the old name from the pull secrets on every cluster: `registry_forget_server regcred "$OLD"`.
+4. Keep the updated `installer-values.yaml` for the next platform upgrade. An old copy brings the old address back.
 
 ## Roll back
 
-While the old name and login still work, run Steps 3 to 5 the other way round: swap the values of `OLD` and `NEW`, and of the old and new users and passwords. For the installer, upgrade with `installer-values.yaml.bak` instead of editing the file. Do not run "Before you begin" again, because it overwrites the backup.
+You can go back while the old name and login still work, that is, before Step 8.
+
+1. Swap the values of `OLD` and `NEW`, and of the old and new users and passwords. Run the `export INSTALLER`, `VERSION` and `CHARTS` commands again.
+2. If you go back because the new login does not work, put the old login back in the node settings and pull secrets (Steps 1 and 2).
+3. Run Steps 3 to 6 again. Edit your current `installer-values.yaml`; do not use the `.bak` file, which holds neither the new CA nor the pull secret setting.
 
 ## Not covered
 
 - Images that the Kubernetes distribution pulls for itself (for example K3s system images).
 - Images that a chart sets by default and that were never pointed at your registry. Check the running images for public addresses.
 - Changing from a public CA to a private one. The releases and profiles have no CA setting to replace.
+- Registries that need client certificates, or that are used without TLS verification.
+- Installations that deploy with Argo CD instead of Flux.
