@@ -269,7 +269,7 @@ If one does, look for errors in the provisioner log (`kubectl logs -n kubedb kub
 
 ```yaml
 apiVersion: ops.kubedb.com/v1alpha1
-kind: MySQLOpsRequest
+kind: PostgresOpsRequest
 metadata:
   name: restart-my-db
   namespace: demo
