@@ -24,22 +24,13 @@ endpoint on the per-group pages lists its HTTP method, path, authentication,
 path/query parameters, and request/response shapes so you can implement a client
 directly against it.
 
-The server has two REST APIs:
+All routes are served under the `/api/v1` prefix unless noted otherwise. The
+marketplace webhook service is a separate listener rooted at `/marketplace/api/v1`.
 
-| API | Base path | Availability | Documentation |
-|---|---|---|---|
-| v1 | `/api/v1` | `v1_only` and `dual` identity modes; a small set of routes in `v2_only` | This page and the per-group pages |
-| v2 | `/api/v2` | Off by default; `dual` and `v2_only` identity modes only | [v2 overview](../api/v2/overview/), [interactive v2 reference](../api/reference-v2/) |
+Most of these routes need the `v1_only` or `dual` sign-in mode. See
+[Availability by Sign-in Mode](#availability-by-sign-in-mode).
 
-The identity mode is a server setting. The server defaults to `v1_only`, but new self-hosted installers
-set `v2_only` starting with `v2026.11.15`. See
-[v1 and v2](../api/v2/overview/#v1-and-v2) for what each mode serves.
-
-The rest of this page describes v1 unless it says otherwise. All v1 routes are served under the
-`/api/v1` prefix unless noted otherwise. The marketplace webhook service is a separate listener
-rooted at `/marketplace/api/v1`.
-
-A machine-readable [OpenAPI 3.0.3 specification](../api/openapi.yaml) of the v1 API is
+A machine-readable [OpenAPI 3.0.3 specification](../api/openapi.yaml) of this API is
 also available (`openapi.yaml`) — load it into any OpenAPI tool (Swagger UI, Redoc,
 `openapi-generator`) to explore the API or generate a client. A self-contained,
 interactive [Swagger UI viewer](../api/reference/) (with the spec inlined) is also
@@ -74,28 +65,24 @@ Key runtime facts:
 
 ## Authentication & Authorization
 
-Most endpoints require a personal access token. How you can send it, and what else is accepted, depends
-on the API version:
+Most endpoints require a personal access token. Send it as an HTTP header:
 
-| | v1 (`/api/v1`) | v2 (`/api/v2`) |
-|---|---|---|
-| `Authorization: Bearer <YOUR_TOKEN>` | Yes | Yes |
-| `Authorization: token <YOUR_TOKEN>` | Yes | No |
-| `token` or `access_token` query parameter | Deprecated | No |
-| HTTP Basic with an account password | Yes, with an OTP if 2FA is on | No |
-| Session cookie (`i_like_ace` by default) | Only with a valid CSRF token | No |
+```
+Authorization: token <YOUR_TOKEN>
+```
 
-Prefer the `Authorization` header in v1 too: a token in the URL can end up in logs. The v1 token-management
-endpoints require HTTP Basic auth. In `v2_only`, the remaining v1 routes do not accept HTTP Basic. See [v2 authentication](../api/v2/overview/#authentication) for the
-v2 token types.
+`Authorization: Bearer <YOUR_TOKEN>` also works. The `token` and `access_token` query parameters are
+deprecated: a token in the URL can end up in logs. Token-management endpoints require HTTP Basic auth, with an
+OTP if 2FA is on. The web console uses a session cookie (`i_like_ace` by default), which is accepted only with a
+valid CSRF token, so use a token in API clients.
 
 The server supports several authentication mechanisms:
 
 | Mechanism | Used by | Notes |
 |---|---|---|
 | Session cookie | Web console | Cookie-based sign-in; CSRF-protected |
-| Personal access token / Bearer token | API clients, CLI | `Authorization: Bearer <t>`; v1 also takes `Authorization: token <t>` and, deprecated, `?token=` and `?access_token=` |
-| Basic auth | v1 token management endpoints | With an OTP if 2FA is on |
+| Personal access token / Bearer token | API clients, CLI | `Authorization: token <t>` or `Authorization: Bearer <t>`; `?token=` and `?access_token=` are deprecated |
+| Basic auth | Token management endpoints | With an OTP if 2FA is on |
 | OAuth2 / OIDC | SSO; the KubeDB Platform API Server is both provider and consumer | `/accounts/login/oauth/*`, `/accounts/.well-known/openid-configuration` |
 | LDAP | Enterprise sign-in sources | Configured by site admins |
 | 2FA / WebAuthn | User accounts | TOTP, scratch tokens, security keys |
@@ -114,14 +101,12 @@ reference tables). Common middleware referenced in the API tables:
 Baseline middleware on every `/api/v1` route: optional-sign-in, NATS connection cleanup,
 security headers (`nosniff`), API context, sudo support.
 
-Request bodies on `/api/v1` are limited to 32 MiB by default. The v2 REST API has its own limit, 1 MiB by
-default.
+Request bodies on `/api/v1` are limited to 32 MiB by default.
 
 ## API Groups
 
 The v1 API surface is organized into the following logical groups. The Availability column applies to the
-`v1_only` and `dual` identity modes; in `v2_only`, only [a small set of v1 routes](../api/v2/overview/#v1-and-v2)
-remains. For the v2 services, see the [v2 overview](../api/v2/overview/#services).
+`v1_only` and `dual` sign-in modes.
 
 | # | Group | Base path(s) | What it covers | Availability |
 |---|-------|--------------|----------------|--------------|
@@ -159,6 +144,32 @@ remains. For the v2 services, see the [v2 overview](../api/v2/overview/#services
 ### Usage → billing pipeline
 
 ![Usage to billing pipeline](../api/images/flow-billing.svg)
+
+## Availability by Sign-in Mode
+
+The server's sign-in mode is `v1_only`, `dual` or `v2_only`. The server defaults to `v1_only`, but new
+self-hosted installers set `v2_only` starting with `v2026.11.15`.
+
+`v1_only` and `dual` serve every route. In `v2_only`, these routes remain and the others return `404`:
+
+- The Kubernetes proxy of a cluster: `/api/v1/clusters/:owner/:cluster/proxy/...`
+- `GET /api/v1/orgs/:orgname/is-owner`
+- `GET /api/v1/ace-installer/versions` (AppsCode-hosted only)
+- `GET /api/v1/trickster/auth/:uidcid/*`
+- The routes used for external console integration:
+  - `POST /api/v1/admin/users`
+  - `PATCH` and `DELETE /api/v1/admin/users/:username`
+  - `POST /api/v1/admin/users/:username/update`
+  - `POST /api/v1/admin/users/:username/change-password`
+  - `POST /api/v1/user/signin`
+  - `GET` and `POST /api/v1/user/signout`
+  - `POST /api/v1/user/settings/profile`
+  - `POST /api/v1/user/client/create`
+  - `POST /api/v1/user/client/:orgname/add-cluster`
+  - `POST /api/v1/clusters/:owner/:cluster/permission/user/create`
+  - `GET /api/v1/clusters/:owner/:cluster/permission/user/:id/kubeconfig`
+
+In `v2_only`, the remaining routes do not accept HTTP Basic auth.
 
 ## Deployment Modes
 

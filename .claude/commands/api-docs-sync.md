@@ -108,7 +108,6 @@ instead of inventing fields.
 
 ```bash
 python3 hack/api-doc-sync/refresh_reference.py            # re-inlines the spec into reference/api.html
-python3 hack/api-doc-sync/refresh_v2_reference.py "$B3/docs/openapi/akp.rest.openapi.json"  # v2 page; keep the service table in v2/overview.md in step
 python3 -c "import yaml;yaml.safe_load(open('docs/platform/api/openapi.yaml'))"
 liche -p -h -l -s <each changed md file>                # exactly as CI runs it
 python3 hack/api-doc-sync/compare.py /tmp/routes.txt docs/platform/api \
