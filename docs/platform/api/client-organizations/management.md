@@ -12,7 +12,7 @@ section_menu_id: api
 
 # Client Org Management
 
-Site-admin lifecycle of client organizations: list them, fetch one, create a new
+Lifecycle of client organizations: list them, fetch one, create a new
 client org (which also provisions its admin user and imports clusters), add or
 remove clusters, query status, and delete a client org.
 
@@ -23,8 +23,12 @@ personal access token:
 Authorization: token <YOUR_TOKEN>
 ```
 
-Every endpoint here is **site-admin only** — the caller must be a platform site
-admin acting within an organization. Non-admin callers receive `403`.
+Every endpoint here is authorized by an **organization-level** permission (such as
+`view_client_org:client_org`), evaluated against the organization named by the
+**required** `?org=<slug>` query parameter. Site-admin status is not required:
+admins of that organization have these permissions, unless it is itself a client
+organization, and they can also be granted separately. Callers without the permission
+receive `403`; a missing `org` returns `400` and an unknown one `404`.
 
 Illustrative curl calls use a placeholder host `<akp-host>` and `$AKP_TOKEN`.
 
@@ -40,14 +44,14 @@ Illustrative curl calls use a placeholder host `<akp-host>` and `$AKP_TOKEN`.
 
 List all client organizations known to the platform.
 
-- **Auth:** token; **site-admin only** (`Organization_SiteAdminCanViewClientOrg`).
-  The caller must be acting within an organization (`reqMustFromOrg`).
+- **Auth:** token + `?org=` + `authzCheck(view_client_org:client_org)`
+  (`Organization_CanViewClientOrg`).
 
 **Query parameters:**
 
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
-| `org` | string | recommended | Organization slug providing the caller's org context. |
+| `org` | string | yes | Organization slug the permission is checked against. |
 
 **Response:** `200 OK` — a JSON array of `Organization` objects. Empty when no
 client orgs exist.
@@ -82,7 +86,8 @@ curl -H "Authorization: token $AKP_TOKEN" \
 
 Fetch a single client organization by its numeric ID.
 
-- **Auth:** token; **site-admin only** (`Organization_SiteAdminCanViewClientOrg`).
+- **Auth:** token + `?org=` + `authzCheck(view_client_org:client_org)`
+  (`Organization_CanViewClientOrg`).
 
 **Path parameters:**
 
@@ -94,7 +99,7 @@ Fetch a single client organization by its numeric ID.
 
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
-| `org` | string | recommended | Caller's organization context. |
+| `org` | string | yes | Organization slug the permission is checked against. |
 
 **Response:** `200 OK` — a single `Organization` object (same shape as the list
 items above). `404` if no client org has that ID.
@@ -114,7 +119,8 @@ curl -H "Authorization: token $AKP_TOKEN" \
 
 Aggregate deletion/active status across all clusters of the client organization.
 
-- **Auth:** token; **site-admin only** (`Organization_SiteAdminCanViewClientOrg`).
+- **Auth:** token + `?org=` + `authzCheck(view_client_org:client_org)`
+  (`Organization_CanViewClientOrg`).
 
 **Path parameters:**
 
@@ -146,7 +152,8 @@ curl -H "Authorization: token $AKP_TOKEN" \
 
 Deletion/active status of a single cluster within the client organization.
 
-- **Auth:** token; **site-admin only** (`Organization_SiteAdminCanViewClientOrg`).
+- **Auth:** token + `?org=` + `authzCheck(view_client_org:client_org)`
+  (`Organization_CanViewClientOrg`).
 
 **Path parameters:**
 
@@ -179,7 +186,8 @@ Create a client organization. This also provisions the org admin user, grants th
 user permission on the hub cluster, and imports the requested spoke cluster(s) with
 the client org as owner.
 
-- **Auth:** token; **site-admin only** (`Organization_SiteAdminCanCreateClientOrg`).
+- **Auth:** token + `?org=` + `authzCheck(create_client_org:client_org)`
+  (`Organization_CanCreateClientOrg`).
 
 **Request body:** `ClientOrgParams`.
 
@@ -216,7 +224,7 @@ the client org as owner.
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `clientOrg` | `CreateOrgParams` | yes | The organization to create (name, full name, type, visibility, optional Rancher sync token, etc.). |
-| `hubClusterUID` | string | yes | UID of the hub cluster imported by the site admin. |
+| `hubClusterUID` | string | yes | UID of the hub cluster. |
 | `hubClusterOwnerName` | string | yes | Owner (org slug) of the hub cluster. |
 | `userPermission` | `UserOptions` | yes | The org-admin user to provision and the permissions to grant (see [Cluster User Permissions](../cluster-user-permissions.md#useroptions)). |
 | `annotations` | map[string]string | no | Annotations applied to created resources. |
@@ -237,7 +245,8 @@ management cluster endpoint) · `409` an org with the same name already exists �
 Import an additional spoke cluster into a client organization, granting the org
 admins access and setting up namespaces, gateway presets, and telemetry.
 
-- **Auth:** token; **site-admin only** (`Organization_SiteAdminCanAddClusterToClientOrg`).
+- **Auth:** token + `?org=` + `authzCheck(add_cluster:client_org)`
+  (`Organization_CanAddClusterToClientOrg`).
 
 **Path parameters:**
 
@@ -279,7 +288,8 @@ admins access and setting up namespaces, gateway presets, and telemetry.
 Remove a spoke cluster from a client organization, cleaning up the client-org
 namespace and associated hub/spoke resources.
 
-- **Auth:** token; **site-admin only** (`Organization_SiteAdminCanRemoveClusterFromClientOrg`).
+- **Auth:** token + `?org=` + `authzCheck(delete_cluster:client_org)`
+  (`Organization_CanRemoveClusterFromClientOrg`).
 
 **Path parameters:**
 
@@ -316,7 +326,8 @@ Delete a client organization, tearing down its namespaces and cluster resources
 across all spoke clusters. Rejected if another organization still references this
 client org's gateway config.
 
-- **Auth:** token; **site-admin only** (`Organization_SiteAdminCanDeleteClientOrg`).
+- **Auth:** token + `?org=` + `authzCheck(delete_client_org:client_org)`
+  (`Organization_CanDeleteClientOrg`).
 
 **Path parameters:**
 

@@ -18,8 +18,10 @@ page are rooted at `/api/v1/contracts` (paths below are shown relative to that r
 
 - **Auth:** token plus **site-admin** authorization (the specific permission is noted
   per endpoint, e.g. `view_contracts:site_admin`). **AppsCode-hosted only.**
-- **Owner scope:** every endpoint accepts the optional `?org=<slug>` query parameter to
-  scope the target account; when omitted the caller's account is used.
+- **Owner scope:** every endpoint accepts the `?org=<slug>` query parameter to scope the
+  target account. It is **required** on `/contracts/{id}` and everything under it, and on
+  `/contracts/available_products`. Elsewhere it is optional, and the caller's account is
+  used when it is omitted.
 
 > **Deployment note.** These routes are AppsCode-hosted-only and are **not registered on
 > self-hosted platforms**. See the verification notes below.
@@ -190,7 +192,7 @@ Errors: `401`, `403`, `404`.
 
 ## `GET /{id}/clusters` — list bound clusters
 
-- **Auth:** site-admin (`add_cluster:site_admin`).
+- **Auth:** site-admin (`view_contracts:site_admin`).
 - **Path:** `id` (int64, required).
 - **Response:** `200 OK` — array of `ContractClusterStatus` (see
   [shared object](#shared-object-contract)). Errors: `401`, `403`.
@@ -232,6 +234,21 @@ List the owner's imported clusters not yet bound to the contract.
   `uid`, `provider`, `kubernetesVersion`, `nodeCount`, `status` (a Kubernetes-style
   `rsapi.ClusterStatus` object), and related fields). Errors: `400` (contract not
   found), `401`, `403`.
+
+---
+
+## `GET /{id}/clusters/{clusterID}/license` — get the stored license
+
+Return the license last issued for a cluster of the contract, without issuing a new one.
+
+- **Auth:** site-admin (`view_contracts:site_admin`).
+- **Path:** `id` (int64), `clusterID` (string, the cluster UUID, not the
+  contract-cluster ID). Both required.
+- **Query:** `org` (string, required).
+- **Response:** `200 OK` — a license object (same shape as
+  [`POST /license/issue`](../registration.md)). Errors: `400` (missing `org` or
+  unknown contract), `401`, `403`, `404` (the cluster is not bound to the contract, or
+  has no stored license).
 
 ---
 

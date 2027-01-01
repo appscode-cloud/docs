@@ -17,7 +17,8 @@ relative to `/api/v1` — the full base path is `https://<akp-host>/api/v1`. Two
 endpoints (`/accounts/healthz` and `/accounts/.well-known/openid-configuration`) are
 served by the **accounts router** instead and are shown with their full path.
 
-All endpoints on this page are **public** — no authentication is required.
+The endpoints on this page are **public** (no authentication is required), except the two
+markdown rendering endpoints, which require a token (`Authorization: token <YOUR_TOKEN>`).
 
 ## Server version
 
@@ -54,7 +55,7 @@ curl https://<akp-host>/api/v1/version
 Renders the supplied markdown as HTML. In `gfm` (GitHub Flavored Markdown) mode,
 relative links are resolved against the provided `Context` URL.
 
-- **Auth:** Public (no authentication).
+- **Auth:** token required.
 
 **Request body** (`application/json`), built from the `MarkdownOption` schema:
 
@@ -88,7 +89,7 @@ Renders a raw markdown request body (sent as `text/plain`) as HTML. This is the
 "raw" variant of `POST /markdown` — the whole request body is treated as the markdown
 text, with no JSON envelope or options.
 
-- **Auth:** Public (no authentication).
+- **Auth:** token required.
 
 **Request body** (`text/plain`): the raw markdown text to render.
 

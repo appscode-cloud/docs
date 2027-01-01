@@ -40,15 +40,14 @@ through these endpoints authenticate the token-guarded REST API.
 | GET | `/api/v1/users/:username/followers` | Token | List a user's followers |
 | GET | `/api/v1/users/:username/following` | Token | List who a user follows |
 | GET | `/api/v1/users/:username/following/:target` | Token | Check follow relationship |
-| POST | `/api/v1/user/signin` | Public | Sign in a user |
+| POST | `/api/v1/user/signin` | Public; CSRF token from browsers | Sign in a user |
 
 ## Authenticated user (`/api/v1/user`, all require Token)
 
 | Method | Path | Extra auth | Description |
 |--------|------|------------|-------------|
 | GET | `/api/v1/user` | — | Get the authenticated user |
-| GET | `/api/v1/user/signout` | — | Sign out |
-| GET | `/api/v1/user/firebase-token` | AppsCode-hosted only | Get a Firebase auth token |
+| POST | `/api/v1/user/signout` | — | Sign out (`GET` is deprecated) |
 | GET | `/api/v1/user/nats/credentials` | — | Get NATS credentials for the user |
 | GET | `/api/v1/user/nats/admin_credentials` | Site admin | Get NATS admin credentials |
 | GET | `/api/v1/user/nats/user_credentials` | Site admin | Get NATS user credentials |
@@ -76,7 +75,7 @@ through these endpoints authenticate the token-guarded REST API.
 | POST | `/account/delete` | Delete the account |
 | GET/POST | `/pagination` | Pagination preferences |
 | GET | `/security/` | Two-factor status |
-| GET/POST | `/security/twofa/enroll` | Enroll in 2FA |
+| POST | `/security/twofa/enroll/begin`, `/security/twofa/enroll` | Begin / complete 2FA enrollment (`GET /security/twofa/enroll` is deprecated) |
 | POST | `/security/twofa/regenerate_scratch`, `/security/twofa/disable` | Manage 2FA |
 | GET | `/security/webauthn/keys` | List WebAuthn keys |
 | POST | `/security/webauthn/request_register`, `/security/webauthn/register` | Register a WebAuthn key |

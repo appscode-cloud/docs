@@ -256,6 +256,21 @@ List the owner's imported clusters not yet bound to the contract.
 
 ---
 
+## `GET /{id}/clusters/{clusterID}/license` — get the stored license
+
+Return the license last issued for a cluster of one of the caller's contracts, without
+issuing a new one.
+
+- **Auth:** token plus authorization (`view_contracts:contract_mgmt`).
+- **Path:** `id` (int64), `clusterID` (string, the cluster UUID, not the
+  contract-cluster ID). Both required. **Query:** `org` (optional).
+- **Response:** `200 OK` — a license object (same shape as
+  [`POST /license/issue`](../registration.md)). Errors: `400` (no such contract
+  for this owner), `401`, `403`, `404` (the cluster is not bound to the contract, or has
+  no stored license).
+
+---
+
 ## `DELETE /{id}/clusters/{ccID}` — remove a cluster
 
 - **Auth:** token. **Path:** `id` (int64), `ccID` (int64, contract-cluster ID). Both

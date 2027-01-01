@@ -44,7 +44,7 @@ Authorization requirements differ per route:
 
 ## User sync
 
-### GET /rancher/org/{orgname}/sync/users
+### POST /rancher/org/{orgname}/sync/users
 
 Imports users from the organization's Rancher management cluster into the KubeDB Platform. For
 each Rancher user it creates a matching platform user (when missing) and adds them to
@@ -58,6 +58,8 @@ the organization's viewer team.
 | Name | Type | Description |
 |---|---|---|
 | `orgname` | string | Organization slug. Must be a Rancher-managed org. |
+
+**Request body:** none.
 
 **Response** — `200 OK`. A summary of the sync, listing successfully synced
 usernames and any users that failed (each with an error string).
@@ -78,6 +80,13 @@ usernames and any users that failed (each with an error string).
 |---|---|---|
 | `synced_users` | array of string | Usernames successfully imported / added to the viewer team. |
 | `failed_users` | array of object | Map entries of `username → error message` for users that failed. |
+
+### GET /rancher/org/{orgname}/sync/users
+
+> **Deprecated.** Use [`POST /rancher/org/{orgname}/sync/users`](#post-rancherorgorgnamesyncusers)
+> instead. This `GET` changes state and is kept for one release. It behaves the same, and its
+> response carries the headers `Deprecation: true` and
+> `Warning: 299 - "GET is deprecated for this route, as it changes state; use POST"`.
 
 > **Verified:** returned `500` against `appscode/sync/users` — `org isn't a rancher organization` (this platform's org `appscode` is not Rancher-managed, so the site-admin + Rancher-org precondition fails before any sync).
 

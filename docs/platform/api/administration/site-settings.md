@@ -13,7 +13,7 @@ section_menu_id: api
 # Site Settings
 
 Global platform settings: branding, the email-domain whitelist, and the
-new-user-registration toggle. All paths below are relative to `/api/v1`.
+new-user-registration and organization-creation toggles. All paths below are relative to `/api/v1`.
 
 **Auth:** each of these settings has a **public** read endpoint (no authentication)
 and a write endpoint gated by a site-admin (or, for branding, org-admin)
@@ -43,7 +43,11 @@ Get the current branding configuration (logo, favicons, app name, colors).
   "deploymentType": "Hosted",
   "isOfflineInstaller": false,
   "showAppTag": true,
-  "appName": "ACE"
+  "appName": "ACE",
+  "passthroughLicenseAllowed": null,
+  "akpMode": "v1_only",
+  "productLine": "AKP",
+  "inboxEnabled": false
 }
 ```
 
@@ -57,6 +61,10 @@ Get the current branding configuration (logo, favicons, app name, colors).
 | `isOfflineInstaller` | boolean | Whether this is an offline-installer deployment. |
 | `showAppTag` | boolean | Whether to show the app tag/badge. |
 | `appName` | string | Application display name. |
+| `passthroughLicenseAllowed` | boolean or null | Whether the platform's license allows passthrough licensing. `null` means the license does not state it; treat that as unknown, not as denied. |
+| `akpMode` | string | Identity mode of the server: `v1_only`, `dual`, or `v2_only`. |
+| `productLine` | string | Product line this deployment is configured for (e.g. `AKP`). |
+| `inboxEnabled` | boolean | Whether the inbox feature is enabled on the platform. |
 
 > **Verified:** `GET` returned `200` against `appscode` on 2026-07-14 (logo returned as a base64 `data:image/png` URI).
 
@@ -196,3 +204,45 @@ Enable or disable new-user registration.
 | `disableRegistration` | boolean | no | Set to `true` to disable new-user registration. |
 
 - **Response:** `200` — registration status updated.
+
+---
+
+## Organization creation
+
+### GET /disable-org-creation
+
+Get whether organization creation by regular (non-site-admin) users is disabled.
+
+- **Auth:** public.
+- **Response:** `200` — an `OrgCreationOpts` object.
+
+```json
+{ "disableRegularOrgCreation": false }
+```
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `disableRegularOrgCreation` | boolean | `true` if only site admins may create organizations. |
+
+### POST /disable-org-creation
+
+Enable or disable organization creation by regular users.
+
+- **Auth:** token + `?org=` + `update_user_registration:site_admin`.
+- **Query parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `org` | string | yes | Organization slug providing org context. |
+
+- **Request body:** `OrgCreationOpts`.
+
+```json
+{ "disableRegularOrgCreation": true }
+```
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `disableRegularOrgCreation` | boolean | no | Set to `true` to let only site admins create organizations. Omitting it is the same as `false`. |
+
+- **Response:** `200` — organization-creation status updated.

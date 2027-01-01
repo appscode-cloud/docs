@@ -74,9 +74,21 @@ curl -H "Authorization: token $AKP_TOKEN" \
   https://<akp-host>/api/v1/user
 ```
 
-### GET /user/signout
+### POST /user/signout
 
 Sign out the authenticated user (clears session and auth cookies).
+
+- **Auth:** Token.
+
+**Response:** `200 OK` with no body.
+
+### GET /user/signout
+
+Same as `POST /user/signout`.
+
+> **Deprecated:** this `GET` changes state, so use `POST /user/signout` instead.
+> Responses carry a `Deprecation: true` header and, except in `v2_only`, a `Warning: 299`
+> header. The `GET` will be removed in a later release.
 
 - **Auth:** Token.
 
@@ -127,23 +139,6 @@ Errors: `400` when neither `orgname` nor `username` is supplied.
 
 The auth source itself is managed through the
 [organization auth-source endpoints](../../organizations-teams/organizations.md).
-
-### GET /user/firebase-token
-
-Get a Firebase custom auth token for the authenticated user. Only registered on
-AppsCode-hosted deployments.
-
-- **Auth:** Token. AppsCode-hosted deployments only.
-
-**Response:** `200 OK` — a `FirebaseToken`.
-
-```json
-{
-  "firebaseToken": "<firebase-custom-token>"
-}
-```
-
-> **Verified:** `GET /user/firebase-token` returned `404` against `appscode` on 2026-07-14 — the route is not registered on this (self-hosted) deployment.
 
 ---
 
@@ -661,6 +656,7 @@ to get every subscription the caller has.
     "orgID": "3",
     "orgName": "appscode",
     "clusterOwnerID": 3,
+    "ownerName": "appscode",
     "clusterUID": "<cluster-uid>",
     "clusterName": "arnob-dev",
     "namespaceUID": "<namespace-uid>",
@@ -684,6 +680,7 @@ to get every subscription the caller has.
 | `scope` | string | `org`, `cluster`, `namespace`, or `resource`. |
 | `orgID` / `orgName` | string | Organization the subscription belongs to. |
 | `clusterOwnerID` | integer (int64) | Owner account ID of the cluster. |
+| `ownerName` | string | Username or organization slug of the `clusterOwnerID` account. Omitted when that account is not found or is deactivated. |
 | `clusterUID` / `clusterName` | string | Target cluster. Empty for org-scoped rows. |
 | `namespaceUID` / `namespaceName` | string | Target namespace, for namespace- and resource-scoped rows. |
 | `apiGroup` / `version` / `resource` / `resourceName` / `resourceUID` | string | Target object, for resource-scoped rows. |

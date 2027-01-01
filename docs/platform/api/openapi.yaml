@@ -378,28 +378,6 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-  /user/firebase-token:
-    get:
-      tags:
-      - Identity - Users & Settings
-      summary: Get a Firebase custom token for the authenticated user
-      operationId: users_GetFirebaseToken
-      description: Only registered when the deployment is AppsCode-hosted.
-      security:
-      - AuthorizationHeaderToken: []
-      - Token: []
-      - AccessToken: []
-      responses:
-        '200':
-          description: Firebase custom token.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/FirebaseToken'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
   /user/nats/credentials:
     get:
       tags:
@@ -491,8 +469,28 @@ paths:
     get:
       tags:
       - Identity - Users & Settings
-      summary: Sign out the authenticated user
+      summary: Sign out the authenticated user (deprecated)
       operationId: users_SignOut
+      description: Deprecated, as this GET changes state.
+        Use `POST /user/signout` instead.
+        Clears session and auth cookies. Returns 200 with no body.
+      deprecated: true
+      security:
+      - AuthorizationHeaderToken: []
+      - Token: []
+      - AccessToken: []
+      responses:
+        '200':
+          description: Signed out (cookies cleared).
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+      - Identity - Users & Settings
+      summary: Sign out the authenticated user
+      operationId: users_SignOutPost
       description: Clears session and auth cookies. Returns 200 with no body.
       security:
       - AuthorizationHeaderToken: []
@@ -1347,8 +1345,11 @@ paths:
     get:
       tags:
       - Identity - Users & Settings
-      summary: Begin two-factor enrollment (generate secret and QR)
+      summary: Begin two-factor enrollment (generate secret and QR) (deprecated)
+      description: Deprecated, as this GET changes state.
+        Use `POST /user/settings/security/twofa/enroll/begin` instead.
       operationId: users_EnrollTwoFactor
+      deprecated: true
       security:
       - AuthorizationHeaderToken: []
       - Token: []
@@ -1392,6 +1393,27 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/ValidationError'
+  /user/settings/security/twofa/enroll/begin:
+    post:
+      tags:
+      - Identity - Users & Settings
+      summary: Begin two-factor enrollment (generate secret and QR)
+      operationId: users_EnrollTwoFactorBegin
+      security:
+      - AuthorizationHeaderToken: []
+      - Token: []
+      - AccessToken: []
+      responses:
+        '200':
+          description: TOTP secret and QR image URL.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Security'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /user/settings/security/twofa/regenerate_scratch:
     post:
       tags:
@@ -2264,8 +2286,9 @@ paths:
       tags:
       - Identity - Organizations & Teams
       summary: Edit an organization
-      description: Updates the organization's profile fields. Requires a token and org-edit authorization
-        (Organization_CanEditOrg / edit:org).
+      description: Updates the organization's profile fields. Omitted fields are left unchanged. Requires
+        a token and org-edit authorization (Organization_CanEditOrg / edit:org). Changing `passthroughLicenseAllowed`
+        also requires a site admin and returns 403 otherwise.
       operationId: orgs_EditOrg
       security:
       - AuthorizationHeaderToken: []
@@ -4848,6 +4871,61 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/APIError'
+  /disable-org-creation:
+    get:
+      tags:
+      - Administration
+      summary: Get organization creation status
+      description: Public endpoint. Returns whether organization creation by regular users is disabled.
+      operationId: admin_GetOrgCreationStatus
+      security: []
+      responses:
+        '200':
+          description: Organization creation status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgCreationOpts'
+    post:
+      tags:
+      - Administration
+      summary: Update organization creation status
+      description: Requires a valid token, an organization supplied via query, and the `update_user_registration:site_admin`
+        authorization relation.
+      operationId: admin_UpdateOrgCreationStatus
+      security:
+      - AuthorizationHeaderToken: []
+      - Token: []
+      - AccessToken: []
+      parameters:
+      - $ref: '#/components/parameters/orgnameQuery'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrgCreationOpts'
+      responses:
+        '200':
+          description: Organization creation status updated
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
   /authz/objects/{objectType}/{objID}/allowed-permissions:
     get:
       tags:
@@ -5560,34 +5638,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '404':
           description: Cluster not found.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-  /clusters/{owner}/{cluster}/remove:
-    post:
-      tags:
-      - Cluster Management v1
-      summary: Remove a cluster
-      operationId: clustersV1_RemoveCluster
-      security:
-      - AuthorizationHeaderToken: []
-      - Token: []
-      - AccessToken: []
-      parameters:
-      - $ref: '#/components/parameters/ownerParam'
-      - $ref: '#/components/parameters/clusterParam'
-      responses:
-        '200':
-          description: Cluster removed successfully (empty body).
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '403':
-          description: Forbidden
           content:
             application/json:
               schema:
@@ -7813,6 +7863,20 @@ paths:
         description: Kubernetes resource (plural).
         schema:
           type: string
+      - name: limit
+        in: query
+        required: false
+        description: Maximum number of objects to return. When set, results keep the Kubernetes API server's
+          order (namespace and name) instead of newest first.
+        schema:
+          type: integer
+          format: int64
+      - name: continue
+        in: query
+        required: false
+        description: Token for the next page, from `metadata.continue` of the previous response.
+        schema:
+          type: string
       responses:
         '200':
           description: List of objects (or a Table when convertToTable is set).
@@ -8686,6 +8750,20 @@ paths:
         description: Kubernetes resource (plural).
         schema:
           type: string
+      - name: limit
+        in: query
+        required: false
+        description: Maximum number of objects to return. When set, results keep the Kubernetes API server's
+          order (namespace and name) instead of newest first.
+        schema:
+          type: integer
+          format: int64
+      - name: continue
+        in: query
+        required: false
+        description: Token for the next page, from `metadata.continue` of the previous response.
+        schema:
+          type: string
       responses:
         '200':
           description: List of objects (or a Table when convertToTable is set).
@@ -9399,6 +9477,7 @@ paths:
       tags:
       - Cluster Management v2
       summary: List all hub clusters owned by the user across their organizations
+      description: Requires the `viewer:org_mgmt` authorization.
       operationId: clustersV2_ListAllHubClusters
       security:
       - AuthorizationHeaderToken: []
@@ -9541,6 +9620,7 @@ paths:
       tags:
       - Cluster Management v2
       summary: Check whether the cluster is imported for the given owner
+      description: Requires the `viewer:org_mgmt` authorization.
       operationId: clustersV2_IsClusterImportedForThisUser
       security:
       - AuthorizationHeaderToken: []
@@ -9576,6 +9656,7 @@ paths:
       tags:
       - Cluster Management v2
       summary: List clusters for an owner
+      description: Requires the `viewer:org_mgmt` authorization.
       operationId: clustersV2_ListClusters2
       security:
       - AuthorizationHeaderToken: []
@@ -9604,11 +9685,45 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/APIError'
+  /clustersv2/{owner}/argocd-clusters:
+    get:
+      tags:
+      - Cluster Management v2
+      summary: List clusters usable as a central Argo CD principal
+      description: Probes the owner's active clusters and returns those with a ready Argo CD principal.
+        Clusters that cannot be reached or probed are left out. Requires the `viewer:org_mgmt` authorization.
+      operationId: clustersV2_ListArgoCDClusters
+      security:
+      - AuthorizationHeaderToken: []
+      - Token: []
+      - AccessToken: []
+      parameters:
+      - $ref: '#/components/parameters/ownerPathParam'
+      responses:
+        '200':
+          description: Candidate principal clusters.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArgoCDClusterList'
+        '401':
+          description: Unauthorized.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+        '403':
+          description: Forbidden.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
   /clustersv2/{owner}/hub-info:
     get:
       tags:
       - Cluster Management v2
       summary: Get hub cluster connection info (token and API server) for OCM hub clusters
+      description: Requires the `viewer:org_mgmt` authorization.
       operationId: clustersV2_GetHubInfo
       security:
       - AuthorizationHeaderToken: []
@@ -9646,6 +9761,7 @@ paths:
       tags:
       - Cluster Management v2
       summary: Check whether the owner has any hub cluster
+      description: Requires the `viewer:org_mgmt` authorization.
       operationId: clustersV2_HasHubCluster
       security:
       - AuthorizationHeaderToken: []
@@ -9681,14 +9797,55 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/APIError'
+  /clustersv2/{owner}/{cluster}/cluster-profiles/provisioned:
+    get:
+      tags:
+      - Cluster Management v2
+      summary: List cluster profiles provisioned on a hub cluster
+      description: Returns the names of the ManagedClusterSetProfiles on the cluster, without their `cp-`
+        prefix.
+      operationId: clustersV2_GetClusterProfilesFromHub
+      security:
+      - AuthorizationHeaderToken: []
+      - Token: []
+      - AccessToken: []
+      parameters:
+      - $ref: '#/components/parameters/ownerPathParam'
+      - $ref: '#/components/parameters/clusterPathParam'
+      responses:
+        '200':
+          description: Profile names, or null when there are none.
+          content:
+            application/json:
+              schema:
+                type: array
+                nullable: true
+                items:
+                  type: string
+        '401':
+          description: Unauthorized.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+        '403':
+          description: Forbidden.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
   /clustersv2/{owner}/{cluster}/reconcile:
     get:
       tags:
       - Cluster Management v2
-      summary: Reconcile Helm releases for specified features
-      description: Adds reconcile annotations to the HelmReleases of the features passed in the "features"
+      summary: Reconcile Helm releases for specified features (deprecated)
+      description: Deprecated, as this GET changes state.
+        Use `POST /clustersv2/{owner}/{cluster}/reconcile` instead.
+        Adds reconcile annotations to the HelmReleases of the features passed in the "features"
         query parameter (comma-separated).
+        Requires the `reconcile:helm-release` authorization.
       operationId: clustersV2_ReconcileHelmRelease
+      deprecated: true
       security:
       - AuthorizationHeaderToken: []
       - Token: []
@@ -9698,7 +9855,49 @@ paths:
       - $ref: '#/components/parameters/clusterPathParam'
       - name: features
         in: query
-        required: false
+        required: true
+        description: Comma-separated list of feature names to reconcile.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Reconcile triggered.
+        '400':
+          description: A feature or its HelmRelease was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+        '401':
+          description: Unauthorized.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+        '403':
+          description: Forbidden.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+    post:
+      tags:
+      - Cluster Management v2
+      summary: Reconcile Helm releases for specified features
+      description: Adds reconcile annotations to the HelmReleases of the features passed in the "features"
+        query parameter (comma-separated).
+        Requires the `reconcile:helm-release` authorization.
+      operationId: clustersV2_ReconcileHelmReleasePost
+      security:
+      - AuthorizationHeaderToken: []
+      - Token: []
+      - AccessToken: []
+      parameters:
+      - $ref: '#/components/parameters/ownerPathParam'
+      - $ref: '#/components/parameters/clusterPathParam'
+      - name: features
+        in: query
+        required: true
         description: Comma-separated list of feature names to reconcile.
         schema:
           type: string
@@ -9760,6 +9959,7 @@ paths:
       tags:
       - Cluster Management v2
       summary: Connect (or re-connect) to an already-imported cluster
+      description: Requires the `connect:cluster` authorization.
       operationId: clustersV2_Connect
       security:
       - AuthorizationHeaderToken: []
@@ -9816,6 +10016,7 @@ paths:
       tags:
       - Cluster Management v2
       summary: Remove a cluster and its components
+      description: Requires the `remove:cluster` authorization.
       operationId: clustersV2_RemoveClusterV2
       security:
       - AuthorizationHeaderToken: []
@@ -9868,6 +10069,7 @@ paths:
       tags:
       - Cluster Management v2
       summary: List cluster version update operations
+      description: Requires the editor relation on the cluster.
       operationId: clustersV2_ListUpdateVersionOperations
       security:
       - AuthorizationHeaderToken: []
@@ -9900,6 +10102,7 @@ paths:
       tags:
       - Cluster Management v2
       summary: List upgradeable Kubernetes versions for a cluster
+      description: Requires the editor relation on the cluster.
       operationId: clustersV2_GetUpgradeableK8SVersions
       security:
       - AuthorizationHeaderToken: []
@@ -9933,8 +10136,12 @@ paths:
     get:
       tags:
       - Cluster Management v2
-      summary: Upgrade a CAPI cluster to a target Kubernetes version
+      summary: Upgrade a CAPI cluster to a target Kubernetes version (deprecated)
+      description: Deprecated, as this GET changes state.
+        Use `POST /clustersv2/{owner}/{cluster}/update-version/{version}` instead.
+        Requires the editor relation on the cluster.
       operationId: clustersV2_UpdateK8sVersion
+      deprecated: true
       security:
       - AuthorizationHeaderToken: []
       - Token: []
@@ -9963,11 +10170,58 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/APIError'
+    post:
+      tags:
+      - Cluster Management v2
+      summary: Upgrade a CAPI cluster to a target Kubernetes version
+      description: Requires the editor relation on the cluster.
+      operationId: clustersV2_UpdateK8sVersionPost
+      security:
+      - AuthorizationHeaderToken: []
+      - Token: []
+      - AccessToken: []
+      parameters:
+      - $ref: '#/components/parameters/ownerPathParam'
+      - $ref: '#/components/parameters/clusterPathParam'
+      - name: version
+        in: path
+        required: true
+        description: Target Kubernetes version.
+        schema:
+          type: string
+      - name: response-id
+        in: query
+        required: false
+        description: Optional response identifier for progress notifications.
+        schema:
+          type: string
+      - name: notify
+        in: query
+        required: false
+        description: Whether to send progress notifications (defaults to true).
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: Upgrade task submitted.
+        '401':
+          description: Unauthorized.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+        '403':
+          description: Forbidden.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
   /clustersv2/{owner}/{cluster}/gateway-configs:
     get:
       tags:
       - Cluster Management v2
       summary: List gateway configurations
+      description: Requires the `view:gateway-config` authorization.
       operationId: clustersV2_ListGatewayConfigs
       security:
       - AuthorizationHeaderToken: []
@@ -10001,6 +10255,7 @@ paths:
       tags:
       - Cluster Management v2
       summary: Update all non-ace gateway configurations to the ace chart version
+      description: Requires the `update:gateway-config` authorization.
       operationId: clustersV2_UpdateAllGatewayConfigs
       security:
       - AuthorizationHeaderToken: []
@@ -10029,6 +10284,7 @@ paths:
       tags:
       - Cluster Management v2
       summary: Update a single gateway configuration to the ace chart version
+      description: Requires the `update:gateway-config` authorization.
       operationId: clustersV2_UpdateGatewayConfig
       security:
       - AuthorizationHeaderToken: []
@@ -10075,6 +10331,7 @@ paths:
       tags:
       - Cluster Management v2
       summary: Reconfigure a cluster's components
+      description: Requires the `reconfigure:cluster` authorization.
       operationId: clustersV2_Reconfigure
       security:
       - AuthorizationHeaderToken: []
@@ -10120,6 +10377,7 @@ paths:
       tags:
       - Cluster Management v2
       summary: Convert a feature to be UI-managed
+      description: Requires the `convert:feature` authorization.
       operationId: clustersV2_ConvertFeature
       security:
       - AuthorizationHeaderToken: []
@@ -10514,6 +10772,7 @@ paths:
       tags:
       - Cluster Management v2
       summary: Check whether a cluster already exists / is importable
+      description: Requires the `import_cluster:cluster_mgmt` authorization.
       operationId: clustersV2_CheckClusterExistence
       security:
       - AuthorizationHeaderToken: []
@@ -10557,6 +10816,7 @@ paths:
       tags:
       - Cluster Management v2
       summary: Validate cluster import options
+      description: Requires the `import_cluster:cluster_mgmt` authorization.
       operationId: clustersV2_ValidateHandler
       security:
       - AuthorizationHeaderToken: []
@@ -10606,6 +10866,7 @@ paths:
       tags:
       - Cluster Management v2
       summary: Import a cluster
+      description: Requires the `import_cluster:cluster_mgmt` authorization.
       operationId: clustersV2_ImportClusterHandler
       security:
       - AuthorizationHeaderToken: []
@@ -10649,6 +10910,7 @@ paths:
       tags:
       - Cluster Management v2
       summary: Create a virtual cluster on a host cluster
+      description: Requires the `create_cluster:cluster_mgmt` authorization.
       operationId: clustersV2_CreateVirtualCluster
       security:
       - AuthorizationHeaderToken: []
@@ -10688,6 +10950,7 @@ paths:
       tags:
       - Cluster Management v2
       summary: Import a virtual cluster from a host cluster
+      description: Requires the `import_cluster:cluster_mgmt` authorization.
       operationId: clustersV2_ImportVirtualCluster
       security:
       - AuthorizationHeaderToken: []
@@ -10726,8 +10989,52 @@ paths:
     get:
       tags:
       - Cluster Management v2
-      summary: Get an inbox agent JWT token for a cluster
+      summary: Get an inbox agent JWT token for a cluster (deprecated)
+      description: Deprecated, as this GET changes state.
+        Use `POST /agent/{clusterName}/{clusterID}/token` instead.
       operationId: clustersV2_GetInboxAgentToken
+      deprecated: true
+      security:
+      - AuthorizationHeaderToken: []
+      - Token: []
+      - AccessToken: []
+      parameters:
+      - name: clusterName
+        in: path
+        required: true
+        description: Cluster name.
+        schema:
+          type: string
+      - name: clusterID
+        in: path
+        required: true
+        description: Cluster UID.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Inbox agent token response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboxTokenRequestResponse'
+        '401':
+          description: Unauthorized.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+        '403':
+          description: Forbidden.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+    post:
+      tags:
+      - Cluster Management v2
+      summary: Get an inbox agent JWT token for a cluster
+      operationId: clustersV2_GetInboxAgentTokenPost
       security:
       - AuthorizationHeaderToken: []
       - Token: []
@@ -12303,13 +12610,16 @@ paths:
       tags:
       - Client Organizations
       summary: List client organizations
-      description: Returns all client organizations known to the platform. Site-admin only (`Organization_SiteAdminCanViewClientOrg`);
-        the caller must be acting within an organization (`reqMustFromOrg`).
+      description: Returns all client organizations known to the platform.
+        Requires the `view_client_org:client_org` permission
+        (`Organization_CanViewClientOrg`) in the organization named by the `org` query parameter.
       operationId: clientOrg_List
       security:
       - AuthorizationHeaderToken: []
       - Token: []
       - AccessToken: []
+      parameters:
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       responses:
         '200':
           description: The list of client organizations.
@@ -12328,13 +12638,16 @@ paths:
       tags:
       - Client Organizations
       summary: Get a client organization
-      description: Returns a single client organization by its numeric ID. Site-admin only (`Organization_SiteAdminCanViewClientOrg`).
+      description: Returns a single client organization by its numeric ID.
+        Requires the `view_client_org:client_org` permission
+        (`Organization_CanViewClientOrg`) in the organization named by the `org` query parameter.
       operationId: clientOrg_Get
       security:
       - AuthorizationHeaderToken: []
       - Token: []
       - AccessToken: []
       parameters:
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       - name: id
         in: path
         required: true
@@ -12361,13 +12674,16 @@ paths:
       - Client Organizations
       summary: Create a client organization
       description: Creates a client organization, provisions the org admin user, grants permission on
-        the hub cluster, and imports the requested spoke cluster(s) with the client org as owner. Site-admin
-        only (`Organization_SiteAdminCanCreateClientOrg`).
+        the hub cluster, and imports the requested spoke cluster(s) with the client org as owner.
+        Requires the `create_client_org:client_org` permission
+        (`Organization_CanCreateClientOrg`) in the organization named by the `org` query parameter.
       operationId: clientOrg_Create
       security:
       - AuthorizationHeaderToken: []
       - Token: []
       - AccessToken: []
+      parameters:
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       requestBody:
         required: true
         content:
@@ -12402,13 +12718,15 @@ paths:
       summary: Add a cluster to a client organization
       description: Imports an additional spoke cluster into the client organization (`orgname`), granting
         the org admins access and setting up the associated namespaces/gateway presets and telemetry.
-        Site-admin only (`Organization_SiteAdminCanAddClusterToClientOrg`).
+        Requires the `add_cluster:client_org` permission
+        (`Organization_CanAddClusterToClientOrg`) in the organization named by the `org` query parameter.
       operationId: clientOrg_AddCluster
       security:
       - AuthorizationHeaderToken: []
       - Token: []
       - AccessToken: []
       parameters:
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       - $ref: '#/components/parameters/orgnameParam'
       requestBody:
         required: true
@@ -12437,13 +12755,16 @@ paths:
       - Client Organizations
       summary: Remove a cluster from a client organization
       description: Removes a spoke cluster from the client organization (`orgname`), cleaning up the client-org
-        namespace and associated hub/spoke resources. Site-admin only (`Organization_SiteAdminCanRemoveClusterFromClientOrg`).
+        namespace and associated hub/spoke resources.
+        Requires the `delete_cluster:client_org` permission
+        (`Organization_CanRemoveClusterFromClientOrg`) in the organization named by the `org` query parameter.
       operationId: clientOrg_RemoveCluster
       security:
       - AuthorizationHeaderToken: []
       - Token: []
       - AccessToken: []
       parameters:
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       - $ref: '#/components/parameters/orgnameParam'
       requestBody:
         required: true
@@ -12466,13 +12787,16 @@ paths:
       - Client Organizations
       summary: Get a client-org cluster's status
       description: Returns the deletion/active status of a single cluster within the client organization
-        (`orgname`). Site-admin only (`Organization_SiteAdminCanViewClientOrg`).
+        (`orgname`).
+        Requires the `view_client_org:client_org` permission
+        (`Organization_CanViewClientOrg`) in the organization named by the `org` query parameter.
       operationId: clientOrg_GetClusterStatus
       security:
       - AuthorizationHeaderToken: []
       - Token: []
       - AccessToken: []
       parameters:
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       - $ref: '#/components/parameters/orgnameParam'
       - name: cluster
         in: path
@@ -12497,13 +12821,16 @@ paths:
       - Client Organizations
       summary: Get a client organization's aggregate status
       description: Returns the aggregate deletion/active status across all clusters of the client organization
-        (`orgname`). Site-admin only (`Organization_SiteAdminCanViewClientOrg`).
+        (`orgname`).
+        Requires the `view_client_org:client_org` permission
+        (`Organization_CanViewClientOrg`) in the organization named by the `org` query parameter.
       operationId: clientOrg_GetStatus
       security:
       - AuthorizationHeaderToken: []
       - Token: []
       - AccessToken: []
       parameters:
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       - $ref: '#/components/parameters/orgnameParam'
       responses:
         '200':
@@ -12523,13 +12850,16 @@ paths:
       summary: Delete a client organization
       description: Deletes the client organization (`id`), tearing down its namespaces and cluster resources
         across all spoke clusters. Deletion is rejected if another organization still references this
-        client org's gateway config. Site-admin only (`Organization_SiteAdminCanDeleteClientOrg`).
+        client org's gateway config.
+        Requires the `delete_client_org:client_org` permission
+        (`Organization_CanDeleteClientOrg`) in the organization named by the `org` query parameter.
       operationId: clientOrg_Delete
       security:
       - AuthorizationHeaderToken: []
       - Token: []
       - AccessToken: []
       parameters:
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       - name: id
         in: path
         required: true
@@ -13720,6 +14050,36 @@ paths:
                 properties:
                   version:
                     type: string
+        '401':
+          description: Unauthorized. Missing or invalid token.
+        '403':
+          description: Forbidden. Missing `view_installers` authorization.
+  /ace-installer/versions:
+    get:
+      tags:
+      - Platform Installer
+      summary: List available installer versions
+      description: Returns the available installer versions and marks the latest one. The ace-installer
+        APIs are AppsCode-hosted only. Requires the `view_installers` authorization (Organization_HostedModeCanViewInstallers).
+      operationId: installer_ListAvailableVersions
+      security:
+      - AuthorizationHeaderToken: []
+      - Token: []
+      - AccessToken: []
+      responses:
+        '200':
+          description: Available installer versions.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    version:
+                      type: string
+                    latest:
+                      type: boolean
         '401':
           description: Unauthorized. Missing or invalid token.
         '403':
@@ -15065,6 +15425,52 @@ paths:
           description: Forbidden (site-admin authorization required)
         '422':
           description: Unprocessable entity (invalid request body)
+  /contracts/{id}/clusters/{clusterID}/license:
+    get:
+      tags:
+      - Licensing & Contracts
+      summary: Get the stored license of a contract cluster (admin)
+      description: Site-admin API. Returns the license already issued for the cluster; it does not issue one.
+        Requires a token plus site-admin authorization (`view_contracts:site_admin`); AppsCode-hosted only.
+      operationId: contracts_GetContractClusterLicense
+      security:
+      - AuthorizationHeaderToken: []
+      - Token: []
+      - AccessToken: []
+      parameters:
+      - $ref: '#/components/parameters/orgnameQueryRequired'
+      - name: id
+        in: path
+        required: true
+        description: Contract ID.
+        schema:
+          type: integer
+          format: int64
+      - name: clusterID
+        in: path
+        required: true
+        description: Cluster UID.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Stored license
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/License'
+        '400':
+          description: Missing `org` query parameter or invalid contract ID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (site-admin authorization required)
+        '404':
+          description: Cluster is not associated with the contract, or no license is stored for it
   /contracts/{id}/clusters/{ccID}:
     delete:
       tags:
@@ -15787,6 +16193,47 @@ paths:
           description: Forbidden
         '422':
           description: Unprocessable entity (invalid request body)
+  /user/contracts/{id}/clusters/{clusterID}/license:
+    get:
+      tags:
+      - Licensing & Contracts
+      summary: Get the stored license of the owner's contract cluster
+      description: Returns the license already issued for one of the caller's contract clusters; it does not
+        issue one. Requires a token plus authorization (`view_contracts:contract_mgmt`); AppsCode-hosted
+        only.
+      operationId: contracts_GetUserContractClusterLicense
+      security:
+      - AuthorizationHeaderToken: []
+      - Token: []
+      - AccessToken: []
+      parameters:
+      - $ref: '#/components/parameters/OwnerQueryParam'
+      - name: id
+        in: path
+        required: true
+        description: Contract ID.
+        schema:
+          type: integer
+          format: int64
+      - name: clusterID
+        in: path
+        required: true
+        description: Cluster UID.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Stored license
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/License'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (authorization denied)
+        '404':
+          description: Cluster is not associated with the contract, or no license is stored for it
   /user/contracts/{id}/clusters/{ccID}:
     delete:
       tags:
@@ -18538,7 +18985,7 @@ paths:
       summary: List monitoring clusters of the owner
       description: Returns the names of clusters imported by the owner that are configured as monitoring
         clusters, optionally filtered to the region of the target cluster given by the `targetClusterName`
-        query parameter. Requires the caller to be an admin of the {owner} organization.
+        query parameter. Requires the caller to be {owner} or a member of the {owner} organization.
       operationId: telemetry_GetMonitoringClustersOfThisOwner
       security:
       - AuthorizationHeaderToken: []
@@ -18564,7 +19011,7 @@ paths:
         '401':
           description: Unauthorized.
         '403':
-          description: Forbidden — caller is not an org admin.
+          description: Forbidden — caller is not a member of the {owner} organization.
         '500':
           description: Internal server error.
   /telemetry/{owner}/{cluster}/stack:
@@ -18573,7 +19020,7 @@ paths:
       - Monitoring & Telemetry
       summary: Create a TelemetryStack on the monitoring cluster
       description: Creates a TelemetryStack custom resource on the given monitoring cluster and marks
-        the cluster as a monitoring cluster. Requires the caller to be an admin of the {owner} organization.
+        the cluster as a monitoring cluster. Uses the caller's own credentials for the cluster.
       operationId: telemetry_CreateTelemetryStack
       security:
       - AuthorizationHeaderToken: []
@@ -18603,7 +19050,7 @@ paths:
         '401':
           description: Unauthorized.
         '403':
-          description: Forbidden — caller is not an org admin.
+          description: Forbidden.
         '500':
           description: Internal server error.
   /telemetry/{owner}/{cluster}/values/appscode-otel-stack:
@@ -18613,7 +19060,7 @@ paths:
       summary: Get appscode-otel-stack Helm values for a cluster
       description: Returns the Helm values for the `opentelemetry-kube-stack` chart to be installed on
         the target cluster (given by the `targetClusterName` query parameter) so it ships telemetry to
-        the given monitoring cluster. Requires the caller to be an admin of the {owner} organization.
+        the given monitoring cluster. Requires the caller to be {owner} or a member of the {owner} organization.
       operationId: telemetry_GetOtelKubestackValuesOfCluster
       security:
       - AuthorizationHeaderToken: []
@@ -18643,7 +19090,7 @@ paths:
         '401':
           description: Unauthorized.
         '403':
-          description: Forbidden — caller is not an org admin.
+          description: Forbidden — caller is not a member of the {owner} organization.
         '500':
           description: Internal server error.
   /telemetry/{owner}/{cluster}/stack/host:
@@ -18652,7 +19099,7 @@ paths:
       - Monitoring & Telemetry
       summary: Get the host of a monitoring cluster
       description: Returns the ingress host (hostname or IP) of the given monitoring cluster used by telemetry
-        collectors. Requires the caller to be an admin of the {owner} organization.
+        collectors. Requires the caller to be {owner} or a member of the {owner} organization.
       operationId: telemetry_GetHostOfMonitoringCluster
       security:
       - AuthorizationHeaderToken: []
@@ -18676,7 +19123,200 @@ paths:
         '401':
           description: Unauthorized.
         '403':
-          description: Forbidden — caller is not an org admin.
+          description: Forbidden — caller is not a member of the {owner} organization.
+        '500':
+          description: Internal server error.
+  /telemetry/{owner}/{cluster}/stack/victoria-metrics:
+    get:
+      tags:
+      - Monitoring & Telemetry
+      summary: Check whether a monitoring cluster uses VictoriaMetrics
+      description: Returns true when the TelemetryStack stores metrics in VictoriaMetrics. Requires the
+        caller to be {owner} or a member of the {owner} organization.
+      operationId: telemetry_GetMetricsBackendOfMonitoringCluster
+      security:
+      - AuthorizationHeaderToken: []
+      - Token: []
+      - AccessToken: []
+      parameters:
+      - $ref: '#/components/parameters/ownerParam'
+      - name: cluster
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Name of the monitoring cluster.
+      responses:
+        '200':
+          description: Whether the metrics backend is VictoriaMetrics.
+          content:
+            application/json:
+              schema:
+                type: boolean
+        '401':
+          description: Unauthorized.
+        '403':
+          description: Forbidden — caller is not a member of the {owner} organization.
+        '500':
+          description: Internal server error.
+  /telemetry/{owner}/{cluster}/stack/metrics-retentions:
+    get:
+      tags:
+      - Monitoring & Telemetry
+      summary: List metrics retentions of a monitoring cluster
+      description: Returns the Thanos compactor retention settings of the TelemetryStack. The list is empty
+        when the stack does not use Thanos or has no compactor configured. Requires the
+        caller to be {owner} or a member of the {owner} organization.
+      operationId: telemetry_GetMetricsRetentionsOfMonitoringCluster
+      security:
+      - AuthorizationHeaderToken: []
+      - Token: []
+      - AccessToken: []
+      parameters:
+      - $ref: '#/components/parameters/ownerParam'
+      - name: cluster
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Name of the monitoring cluster.
+      responses:
+        '200':
+          description: Metrics retention settings.
+          content:
+            application/json:
+              schema:
+                type: array
+                nullable: true
+                items:
+                  $ref: '#/components/schemas/CompactRetentionConfig'
+        '401':
+          description: Unauthorized.
+        '403':
+          description: Forbidden — caller is not a member of the {owner} organization.
+        '500':
+          description: Internal server error.
+  /telemetry/{owner}/{cluster}/stack/logs-retentions:
+    get:
+      tags:
+      - Monitoring & Telemetry
+      summary: List logs retentions of a monitoring cluster
+      description: Returns the VictoriaLogs retention settings of the TelemetryStack. The list is empty when
+        the stack does not use VictoriaLogs. Requires the
+        caller to be {owner} or a member of the {owner} organization.
+      operationId: telemetry_GetLogsRetentionsOfMonitoringCluster
+      security:
+      - AuthorizationHeaderToken: []
+      - Token: []
+      - AccessToken: []
+      parameters:
+      - $ref: '#/components/parameters/ownerParam'
+      - name: cluster
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Name of the monitoring cluster.
+      responses:
+        '200':
+          description: Logs retention settings.
+          content:
+            application/json:
+              schema:
+                type: array
+                nullable: true
+                items:
+                  $ref: '#/components/schemas/VictoriaLogsRetentionConfig'
+        '401':
+          description: Unauthorized.
+        '403':
+          description: Forbidden — caller is not a member of the {owner} organization.
+        '500':
+          description: Internal server error.
+  /telemetry/{owner}/{cluster}/centralized-monitoring:
+    get:
+      tags:
+      - Monitoring & Telemetry
+      summary: Get the centralized monitoring status of a cluster
+      description: Reports whether every centralized monitoring feature is enabled on the cluster, and the
+        state of each one.
+      operationId: telemetry_GetCentralizedMonitoringStatus
+      security:
+      - AuthorizationHeaderToken: []
+      - Token: []
+      - AccessToken: []
+      parameters:
+      - $ref: '#/components/parameters/ownerParam'
+      - name: cluster
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Cluster name within the owner scope.
+      responses:
+        '200':
+          description: Centralized monitoring status.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                    description: True when all the listed features are enabled.
+                  features:
+                    type: object
+                    description: Feature name to enabled state.
+                    additionalProperties:
+                      type: boolean
+        '401':
+          description: Unauthorized.
+        '500':
+          description: Internal server error.
+    post:
+      tags:
+      - Monitoring & Telemetry
+      summary: Enable centralized monitoring on a hub cluster
+      description: Starts an asynchronous task that enables the missing centralized monitoring features.
+        The cluster must be an OCM hub.
+      operationId: telemetry_EnableCentralizedMonitoring
+      security:
+      - AuthorizationHeaderToken: []
+      - Token: []
+      - AccessToken: []
+      parameters:
+      - $ref: '#/components/parameters/ownerParam'
+      - name: cluster
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Name of the hub cluster.
+      - name: response-id
+        in: query
+        required: false
+        description: Optional response identifier for progress notifications. Generated when omitted.
+        schema:
+          type: string
+      - name: notify
+        in: query
+        required: false
+        description: Whether to send notifications for the task. Defaults to true.
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: Task submitted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskResponse'
+        '204':
+          description: Centralized monitoring is already enabled.
+        '400':
+          description: The cluster is not a hub cluster.
+        '401':
+          description: Unauthorized.
         '500':
           description: Internal server error.
   /telemetry/{owner}/{cluster}/tenants/ownerlist:
@@ -18685,8 +19325,7 @@ paths:
       - Monitoring & Telemetry
       summary: List tenant owners on a monitoring cluster
       description: Lists the Tenant custom resources present on the given monitoring cluster, returning
-        a map of tenant owner identifier (`ace.user.{id}`) to the KubeDB Platform user name. Requires the caller to
-        be an admin of the {owner} organization.
+        a map of tenant owner identifier (`ace.user.{id}`) to the KubeDB Platform user name. Uses the caller's own credentials for the cluster.
       operationId: telemetry_GetTenantOwner
       security:
       - AuthorizationHeaderToken: []
@@ -18712,7 +19351,7 @@ paths:
         '401':
           description: Unauthorized.
         '403':
-          description: Forbidden — caller is not an org admin.
+          description: Forbidden.
         '500':
           description: Internal server error.
   /trickster/register:
@@ -18721,7 +19360,7 @@ paths:
       - Monitoring & Telemetry
       summary: Register a Trickster (Grafana) backend
       description: Registers a Prometheus backend with the Trickster proxy and returns a Grafana datasource
-        response. Requires a valid token and org-admin context.
+        response. Requires a token; the cluster must belong to the caller's account.
       operationId: trickster_RegisterTricksterBackend
       security:
       - AuthorizationHeaderToken: []
@@ -18743,7 +19382,7 @@ paths:
         '401':
           description: Unauthorized.
         '403':
-          description: Forbidden — caller is not an org admin.
+          description: Forbidden.
         '404':
           description: Cluster not found.
         '500':
@@ -18754,7 +19393,7 @@ paths:
       - Monitoring & Telemetry
       summary: Register a Trickster (Perses) backend
       description: Registers a Prometheus backend with the Trickster proxy and returns a Perses datasource
-        response. Requires a valid token and org-admin context.
+        response. Requires a token; the cluster must belong to the caller's account.
       operationId: trickster_RegisterTricksterBackendForPerses
       security:
       - AuthorizationHeaderToken: []
@@ -18776,7 +19415,7 @@ paths:
         '401':
           description: Unauthorized.
         '403':
-          description: Forbidden — caller is not an org admin.
+          description: Forbidden.
         '404':
           description: Cluster not found.
         '500':
@@ -18787,7 +19426,7 @@ paths:
       - Monitoring & Telemetry
       summary: Unregister a Trickster (Grafana) backend
       description: Removes the Trickster backend and Grafana datasource associated with the given Prometheus
-        context. Requires a valid token and org-admin context.
+        context. Requires a token; the cluster must belong to the caller's account.
       operationId: trickster_UnregisterTricksterBackend
       security:
       - AuthorizationHeaderToken: []
@@ -18805,7 +19444,7 @@ paths:
         '401':
           description: Unauthorized.
         '403':
-          description: Forbidden — caller is not an org admin.
+          description: Forbidden.
         '404':
           description: Cluster not found.
         '500':
@@ -18816,7 +19455,7 @@ paths:
       - Monitoring & Telemetry
       summary: Unregister a Trickster (Perses) backend
       description: Removes the Trickster backend and Perses datasource associated with the given Prometheus
-        context. Requires a valid token and org-admin context.
+        context. Requires a token; the cluster must belong to the caller's account.
       operationId: trickster_UnregisterTricksterBackendForPerses
       security:
       - AuthorizationHeaderToken: []
@@ -18834,7 +19473,7 @@ paths:
         '401':
           description: Unauthorized.
         '403':
-          description: Forbidden — caller is not an org admin.
+          description: Forbidden.
         '404':
           description: Cluster not found.
         '500':
@@ -18847,7 +19486,7 @@ paths:
       description: Auth-proxy hook used by prom-authproxy. Validates that the caller owns (or is a member
         of the org that owns) the cluster identified by the `uid.clusterid[.projectid]` path segment and
         returns owner/cluster/tenant metadata. The trailing wildcard path captures the proxied request
-        path. Requires a valid token and org-admin context.
+        path. Requires a token.
       operationId: trickster_CheckClusterOwnershipForTrickster
       security:
       - AuthorizationHeaderToken: []
@@ -18875,7 +19514,7 @@ paths:
                 type: object
                 additionalProperties:
                   type: string
-                description: Contains keys `owner`, `clusterName`, `tenantID`, and optionally `clientOrg`.
+                description: Contains keys `owner`, `clusterName`, `tenantID`, and `clientOrg` ("true") for a client organization.
         '400':
           description: Bad request — malformed id parameter.
         '401':
@@ -18890,10 +19529,50 @@ paths:
     get:
       tags:
       - Rancher
+      summary: Sync Rancher users into the organization (deprecated)
+      description: Deprecated, as this GET changes state.
+        Use `POST /rancher/org/{orgname}/sync/users` instead.
+        Imports users from the org's Rancher management cluster into the KubeDB Platform, creating KubeDB Platform users
+        and adding them to the viewer team. Requires site-admin privileges and a Rancher-managed organization.
+      operationId: rancher_SyncRancherUsers
+      deprecated: true
+      security:
+      - AuthorizationHeaderToken: []
+      - Token: []
+      - AccessToken: []
+      parameters:
+      - $ref: '#/components/parameters/orgnameParam'
+      responses:
+        '200':
+          description: Result of the sync operation.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  synced_users:
+                    type: array
+                    items:
+                      type: string
+                  failed_users:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties:
+                        type: string
+        '401':
+          description: Unauthorized.
+        '403':
+          description: Forbidden — caller is not a site admin.
+        '500':
+          description: Internal server error.
+    post:
+      tags:
+      - Rancher
       summary: Sync Rancher users into the organization
       description: Imports users from the org's Rancher management cluster into the KubeDB Platform, creating KubeDB Platform users
         and adding them to the viewer team. Requires site-admin privileges and a Rancher-managed organization.
-      operationId: rancher_SyncRancherUsers
+      operationId: rancher_SyncRancherUsersPost
       security:
       - AuthorizationHeaderToken: []
       - Token: []
@@ -19057,9 +19736,12 @@ paths:
       tags:
       - Chart Repositories
       summary: List Helm Hub chart repositories
-      description: Returns the list of known Helm Hub chart repositories. Public endpoint.
+      description: Returns the list of known Helm Hub chart repositories. Requires a token.
       operationId: charts_repo_GetChartRepos
-      security: []
+      security:
+      - AuthorizationHeaderToken: []
+      - Token: []
+      - AccessToken: []
       responses:
         '200':
           description: List of chart repository entries.
@@ -19069,6 +19751,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ChartRepositoryEntry'
+        '401':
+          description: Unauthorized.
         '500':
           description: Internal server error.
   /chartrepositories/charts:
@@ -19077,9 +19761,12 @@ paths:
       - Chart Repositories
       summary: List charts in a chart repository
       description: Loads the chart repository at the given `url` and returns the list of charts it contains.
-        Public endpoint.
+        Requires a token.
       operationId: charts_repo_GetCharts
-      security: []
+      security:
+      - AuthorizationHeaderToken: []
+      - Token: []
+      - AccessToken: []
       parameters:
       - name: url
         in: query
@@ -19098,6 +19785,8 @@ paths:
                   $ref: '#/components/schemas/ChartVersion'
         '400':
           description: Missing chart repo url.
+        '401':
+          description: Unauthorized.
         '500':
           description: Internal server error.
   /chartrepositories/charts/{name}/versions:
@@ -19106,9 +19795,12 @@ paths:
       - Chart Repositories
       summary: List versions of a chart
       description: Loads the chart repository at the given `url` and returns the available versions of
-        the named chart. Public endpoint.
+        the named chart. Requires a token.
       operationId: charts_repo_GetChartVersions
-      security: []
+      security:
+      - AuthorizationHeaderToken: []
+      - Token: []
+      - AccessToken: []
       parameters:
       - name: name
         in: path
@@ -19133,6 +19825,8 @@ paths:
                   $ref: '#/components/schemas/ChartVersion'
         '400':
           description: Missing chart repo url or chart name.
+        '401':
+          description: Unauthorized.
         '500':
           description: Internal server error.
   /version:
@@ -19156,9 +19850,12 @@ paths:
       - Miscellaneous
       summary: Render a markdown document as HTML
       description: Renders the supplied markdown as HTML. In `gfm` mode links are resolved relative to
-        the provided context. Public endpoint.
+        the provided context. Requires a token.
       operationId: misc_Markdown
-      security: []
+      security:
+      - AuthorizationHeaderToken: []
+      - Token: []
+      - AccessToken: []
       requestBody:
         required: true
         content:
@@ -19172,6 +19869,8 @@ paths:
             text/html:
               schema:
                 type: string
+        '401':
+          description: Unauthorized.
         '422':
           description: Validation error.
   /markdown/raw:
@@ -19179,9 +19878,12 @@ paths:
       tags:
       - Miscellaneous
       summary: Render raw markdown as HTML
-      description: Renders the raw markdown request body (text/plain) as HTML. Public endpoint.
+      description: Renders the raw markdown request body (text/plain) as HTML. Requires a token.
       operationId: misc_MarkdownRaw
-      security: []
+      security:
+      - AuthorizationHeaderToken: []
+      - Token: []
+      - AccessToken: []
       requestBody:
         required: true
         description: Raw markdown text to render.
@@ -19196,6 +19898,8 @@ paths:
             text/html:
               schema:
                 type: string
+        '401':
+          description: Unauthorized.
         '422':
           description: Validation error.
   /swagger:
@@ -19928,6 +20632,13 @@ components:
         (used by admin/authorization endpoints).
       schema:
         type: string
+    orgnameQueryRequired:
+      name: org
+      in: query
+      required: true
+      description: Organization slug the permission is checked against.
+      schema:
+        type: string
     OwnerQueryParam:
       name: org
       in: query
@@ -20195,6 +20906,8 @@ components:
           type: string
         orgType:
           type: integer
+        passthroughLicenseAllowed:
+          type: boolean
     Team:
       type: object
       description: Represents a team in an organization.
@@ -20222,12 +20935,6 @@ components:
           items:
             type: integer
             format: int64
-    FirebaseToken:
-      type: object
-      description: A Firebase custom auth token.
-      properties:
-        firebaseToken:
-          type: string
     NatsCredentialsResponse:
       type: object
       description: NATS endpoints and credential bytes for the authenticated user.
@@ -20694,8 +21401,12 @@ components:
           - public
           - limited
           - private
+        passthroughLicenseAllowed:
+          type: boolean
+          description: Honored for site-admin requests only.
     EditOrgOption:
       type: object
+      description: Fields to change. Omitted fields are left unchanged.
       properties:
         full_name:
           type: string
@@ -20717,6 +21428,9 @@ components:
           - public
           - limited
           - private
+        passthroughLicenseAllowed:
+          type: boolean
+          description: Only a site admin can change this. Omit it to leave it unchanged.
     OrgClaimableCheckResp:
       type: object
       properties:
@@ -21067,6 +21781,24 @@ components:
           type: boolean
         appName:
           type: string
+        passthroughLicenseAllowed:
+          type: boolean
+          nullable: true
+          description: Whether the installation's license allows passthrough licenses. Null means unknown
+            (the license predates this flag), not denied.
+        akpMode:
+          type: string
+          description: Identity mode the server runs in.
+          enum:
+          - v1_only
+          - dual
+          - v2_only
+        productLine:
+          type: string
+          description: Product line this installation runs.
+        inboxEnabled:
+          type: boolean
+          description: Whether the inbox feature is enabled on the cluster the platform runs in.
     BrandingOptions:
       type: object
       properties:
@@ -21091,6 +21823,11 @@ components:
       type: object
       properties:
         disableRegistration:
+          type: boolean
+    OrgCreationOpts:
+      type: object
+      properties:
+        disableRegularOrgCreation:
           type: boolean
     AuthObjectIdentifier:
       type: object
@@ -21475,6 +22212,8 @@ components:
       properties:
         fluxCD:
           type: boolean
+        argoCD:
+          $ref: '#/components/schemas/ArgoCDOptions'
         featureSets:
           type: array
           items:
@@ -21487,6 +22226,54 @@ components:
           type: string
         spokeComponent:
           type: boolean
+    ArgoCDOptions:
+      type: object
+      description: Argo CD GitOps strategy of the cluster. Set `principalClusterName` for a central Argo
+        CD, `managedArgo` for an existing one, or `inClusterArgo.deployPrincipal` to make this cluster the
+        principal.
+      properties:
+        enabled:
+          type: boolean
+        principalClusterName:
+          type: string
+        managedArgo:
+          $ref: '#/components/schemas/ManagedArgo'
+        inClusterArgo:
+          $ref: '#/components/schemas/InClusterArgo'
+    ManagedArgo:
+      type: object
+      properties:
+        existingKubeconfig:
+          type: string
+        argoCDClusterName:
+          type: string
+          description: Name this cluster is registered as inside the existing Argo CD.
+        namespace:
+          type: string
+    InClusterArgo:
+      type: object
+      properties:
+        deployPrincipal:
+          type: boolean
+        principalServiceType:
+          type: string
+    ArgoCDClusterList:
+      type: object
+      properties:
+        centralClusters:
+          type: array
+          description: Candidates for `argoCD.principalClusterName`.
+          items:
+            $ref: '#/components/schemas/ArgoCDClusterOption'
+    ArgoCDClusterOption:
+      type: object
+      properties:
+        name:
+          type: string
+        displayName:
+          type: string
+        namespace:
+          type: string
     CheckOptions:
       type: object
       properties:
@@ -21503,6 +22290,14 @@ components:
           $ref: '#/components/schemas/ProviderOptions'
         components:
           $ref: '#/components/schemas/ComponentOptions'
+        offlineLicense:
+          type: string
+          description: Raw PEM encoded license for the cluster being imported, for offline installations that
+            cannot reach the licensor.
+        configSyncerLicense:
+          type: string
+          description: Optional raw PEM encoded config-syncer license for the cluster being imported. `offlineLicense`
+            does not cover config-syncer.
     ConnectOptions:
       type: object
       properties:
@@ -21519,6 +22314,14 @@ components:
           $ref: '#/components/schemas/BasicInfo'
         components:
           $ref: '#/components/schemas/ComponentOptions'
+        offlineLicense:
+          type: string
+          description: Raw PEM encoded license for the cluster being reconfigured, for offline installations that
+            cannot reach the licensor.
+        configSyncerLicense:
+          type: string
+          description: Optional raw PEM encoded config-syncer license for the cluster being reconfigured. `offlineLicense`
+            does not cover config-syncer.
     RemovalOptions:
       type: object
       properties:
@@ -21671,8 +22474,6 @@ components:
       type: object
       properties:
         agentJwtToken:
-          type: string
-        caBundle:
           type: string
     AcceptOptions:
       type: object
@@ -22745,6 +23546,9 @@ components:
           type: string
         clusterID:
           type: string
+        clusterName:
+          type: string
+          description: Returned by `GET /user/dashboard/clusters/active` only, when a name is known.
         firstReceivedAt:
           type: integer
           format: int64
@@ -22754,6 +23558,9 @@ components:
         noOfAssociatedContracts:
           type: integer
           format: int64
+        licenseProxyVersion:
+          type: string
+          description: The license-proxyserver version on the latest license.
     ActiveLicenseAPIForm:
       type: object
       description: An active license reported for a user's cluster.
@@ -23456,6 +24263,27 @@ components:
           type: string
         spec:
           $ref: '#/components/schemas/K8sObject'
+    CompactRetentionConfig:
+      type: object
+      description: Thanos compactor retention settings. Periods are duration strings such as `30d`.
+      properties:
+        raw:
+          type: string
+        fiveMinutes:
+          type: string
+        oneHour:
+          type: string
+        storageSize:
+          type: string
+          description: Overrides the compactor storage size for this retention.
+    VictoriaLogsRetentionConfig:
+      type: object
+      properties:
+        retention:
+          type: string
+          description: Retention period as a duration string.
+        storageSize:
+          type: string
     RegisterRequest:
       type: object
       description: Trickster backend registration request. Embeds PrometheusContext fields inline alongside
@@ -23828,6 +24656,9 @@ components:
           type: string
         orgName:
           type: string
+        ownerName:
+          type: string
+          description: Name of the cluster owner. Omitted when the owner cannot be resolved.
         clusterOwnerID:
           type: integer
           format: int64

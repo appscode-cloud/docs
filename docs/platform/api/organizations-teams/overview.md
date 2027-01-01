@@ -34,8 +34,8 @@ role-based permissions (all checks are OpenFGA-backed).
 | GET | `/api/v1/orgs/:orgname` | Org context | Get organization details |
 | PATCH | `/api/v1/orgs/:orgname` | Token + authzCheck(edit:org) | Edit an organization |
 | DELETE | `/api/v1/orgs/:orgname` | Token + authzCheck(delete:org) | Delete an organization |
-| GET | `/api/v1/orgs/:orgname/user/:username` | Org context | Check if a user exists in the org |
-| GET | `/api/v1/orgs/:orgname/is-owner` | Org context | Check if requester is org owner |
+| GET | `/api/v1/orgs/:orgname/user/:username` | Token + org membership | Check if a user exists |
+| GET | `/api/v1/orgs/:orgname/is-owner` | Token | Check if requester is org owner |
 | GET/POST | `/api/v1/orgs/:orgname/avatar/`, POST `/avatar/delete` | authzCheck(view/update/delete:avatar) | Manage org avatar |
 | GET | `/api/v1/orgs/:orgname/members` | Org context | List members |
 | POST | `/api/v1/orgs/:orgname/members/action/:action` | Org membership | Member actions (invite, etc.) |

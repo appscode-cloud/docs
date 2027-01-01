@@ -17,11 +17,9 @@ chart repository index. It lets you enumerate the known Helm chart repositories,
 load an individual repository and list the charts it contains, and inspect the
 available versions of a specific chart.
 
-All endpoints live under the `/api/v1/chartrepositories` prefix and are
-**public** — they carry no `security` requirement in the API definition and can
-be called without organization context. In practice clients still send their
-bearer token on every request (the platform accepts it), but no membership or
-role is required. Only `GET` requests are exposed here.
+All endpoints live under the `/api/v1/chartrepositories` prefix and require a
+token (`Authorization: token <YOUR_TOKEN>`). They can be called without
+organization context, and no membership or role is required. Only `GET` requests are exposed here.
 
 `/api/v1/chartrepositories`
 

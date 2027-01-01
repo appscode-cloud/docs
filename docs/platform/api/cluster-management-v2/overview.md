@@ -47,12 +47,15 @@ vcluster support. All routes require Token.
 | GET | `/identity/:clusterID` | Get cluster identity |
 | GET | `/cluster-profiles` | Get cluster profiles |
 | GET | `/:owner/` | List clusters |
+| GET | `/:owner/argocd-clusters` | List clusters that can serve as a central Argo CD |
 | GET | `/:owner/hub-info`, `/:owner/has-hub` | Hub cluster info / existence |
 | GET | `/:owner/:cluster/exist` | Check if cluster is imported |
 | GET | `/:owner/:cluster/status` | Get cluster status |
-| GET | `/:owner/:cluster/reconcile` | Reconcile Helm release |
+| GET | `/:owner/:cluster/cluster-profiles/provisioned` | List cluster profiles provisioned by a hub |
+| POST | `/:owner/:cluster/reconcile` | Reconcile Helm release (`GET` is deprecated) |
 | POST | `/:owner/:cluster/connect`, `/remove` | Connect / remove a cluster |
-| GET | `/:owner/:cluster/update-version/{operations,list,:version}` | Kubernetes version upgrade info / trigger |
+| GET | `/:owner/:cluster/update-version/{operations,list}` | Kubernetes version upgrade info |
+| POST | `/:owner/:cluster/update-version/:version` | Trigger a Kubernetes version upgrade (`GET` is deprecated) |
 | GET/PUT | `/:owner/:cluster/gateway-configs` | View (GET) / update-all (PUT) gateway configs |
 | PUT | `/:owner/:cluster/gateway-configs/:namespace/:name` | Update a single gateway config |
 | POST | `/:owner/:cluster/reconfigure` | Reconfigure a cluster |
@@ -64,7 +67,8 @@ vcluster support. All routes require Token.
 | POST | `/:owner/import` | Import a cluster |
 | POST | `/:owner/vcluster/create`, `/:owner/vcluster/import` | Create / import a virtual cluster |
 
-Related: `GET /api/v1/agent/:clusterName/:clusterID/token` (Token) — inbox agent token for a cluster.
+Related: `POST /api/v1/agent/:clusterName/:clusterID/token` (Token) — inbox agent token for a
+cluster. The `GET` form is deprecated.
 
 ## Pages
 

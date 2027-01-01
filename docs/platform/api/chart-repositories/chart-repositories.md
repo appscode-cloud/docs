@@ -20,9 +20,8 @@ named chart.
 All paths on this page are relative to `/api/v1`. The full base path is
 `/api/v1/chartrepositories`.
 
-All three endpoints are **public** (no `security` requirement, no organization
-context). Clients typically still send their bearer token, but no membership or
-role is required. Only `GET` is supported.
+All three endpoints require a token (`Authorization: token <YOUR_TOKEN>`). No
+organization context, membership, or role is required. Only `GET` is supported.
 
 Examples below use a placeholder host `<akp-host>` and a `$AKP_TOKEN`
 environment variable holding the caller's token.
@@ -35,7 +34,7 @@ environment variable holding the caller's token.
 
 Returns the list of known Helm Hub chart repositories.
 
-- **Auth:** public. No organization context required.
+- **Auth:** token required. No organization context required.
 
 **Path parameters:** none.
 
@@ -75,7 +74,7 @@ curl -H "Authorization: token $AKP_TOKEN" \
   https://<akp-host>/api/v1/chartrepositories
 ```
 
-> **Verified:** `GET` returned `200` on 2026-07-14 (public endpoint; not
+> **Verified:** `GET` returned `200` on 2026-07-14 (not
 > cluster-scoped). Returned a large array of repositories; live entries populate
 > only `name` and `url`.
 
@@ -88,7 +87,7 @@ curl -H "Authorization: token $AKP_TOKEN" \
 Loads the chart repository at the given `url` and returns the names of the charts
 it contains.
 
-- **Auth:** public. No organization context required.
+- **Auth:** token required. No organization context required.
 
 **Path parameters:** none.
 
@@ -125,7 +124,7 @@ curl -H "Authorization: token $AKP_TOKEN" \
 ```
 
 > **Verified:** `GET` returned `200` on 2026-07-14 for
-> `url=https://charts.appscode.com/stable` (public endpoint; not cluster-scoped).
+> `url=https://charts.appscode.com/stable` (not cluster-scoped).
 > Response was a JSON array of chart-name strings (264 charts).
 
 ---
@@ -137,7 +136,7 @@ curl -H "Authorization: token $AKP_TOKEN" \
 Loads the chart repository at the given `url` and returns the available versions
 of the named chart.
 
-- **Auth:** public. No organization context required.
+- **Auth:** token required. No organization context required.
 
 **Path parameters:**
 
@@ -202,5 +201,5 @@ curl -H "Authorization: token $AKP_TOKEN" \
 ```
 
 > **Verified:** `GET` returned `200` on 2026-07-14 for chart `kubedb` with
-> `url=https://charts.appscode.com/stable` (public endpoint; not cluster-scoped).
+> `url=https://charts.appscode.com/stable` (not cluster-scoped).
 > Response was a JSON array of 106 version entries.

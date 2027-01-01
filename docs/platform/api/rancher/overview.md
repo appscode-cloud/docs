@@ -33,7 +33,7 @@ token.
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| GET | `/org/:orgname/sync/users` | Site admin + Rancher-managed org | Sync Rancher users for an org |
+| POST | `/org/:orgname/sync/users` | Site admin + Rancher-managed org | Sync Rancher users for an org (`GET` is deprecated) |
 | GET | `/org/:orgname/acerproxy` | Site admin + Rancher-managed org | ACER proxy installation command |
 | GET | `/org/:orgname/ca/download` | Site admin + Rancher-managed org | Download CA certificate |
 | POST | `/proxy-token` | Site admin | Create a Rancher proxy-server token |

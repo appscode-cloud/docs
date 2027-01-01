@@ -51,6 +51,7 @@ contract-cluster. The license flow is what member clusters (via `license-proxyse
 | GET | `/:id/audit` | Contract audit history |
 | GET | `/:id/clusters/imported/non-associated` | Importable clusters not yet bound |
 | GET/POST | `/:id/clusters/` | List / bind clusters to the contract |
+| GET | `/:id/clusters/:clusterID/license` | Get the stored license of a contract cluster |
 | DELETE | `/:id/clusters/:ccID/` | Remove a cluster from the contract |
 | POST | `/:id/clusters/:ccID/issue-license` | Issue a full license for a contract cluster |
 | PATCH | `/:id/clusters/:ccID/{name,tags}` | Rename / retag a contract cluster |
@@ -69,6 +70,7 @@ contract-cluster. The license flow is what member clusters (via `license-proxyse
 | GET | `/:id/` (+`/document`, `/audit`) | Contract details, document, audit |
 | PUT | `/:id/preferences` | Update contract preferences |
 | GET/POST | `/:id/clusters/` (+`imported/non-associated`) | List / bind clusters |
+| GET | `/:id/clusters/:clusterID/license` | Get the stored license of a contract cluster |
 | DELETE | `/:id/clusters/:ccID/`, PATCH `/:ccID/{name,tags}` | Manage contract clusters |
 | POST | `/:id/clusters/:ccID/issue-license` | Issue a license for my contract cluster |
 

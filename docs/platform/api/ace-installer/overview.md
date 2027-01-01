@@ -35,6 +35,7 @@ Generates and manages self-host installer bundles. Token + org context; per-acti
 | POST | `/generate` | Generate an installer |
 | POST | `/import` | Import an installer |
 | GET | `/installer-meta`, `/latest-version` | Installer metadata / latest KubeDB Platform version |
+| GET | `/versions` | List the available installer versions |
 | GET | `/installers/` (+`/:name/`, `/:name/:id`) | List / inspect installers |
 | DELETE | `/installers/:name/:id` | Delete a generated installer |
 | POST | `/installers/:name/:id/{reconfigure,upgrade}` | Reconfigure / upgrade an installer |
@@ -46,5 +47,5 @@ Generates and manages self-host installer bundles. Token + org context; per-acti
 ## Pages
 
 - [Platform Installer](../ace-installer) — schema/model, generate/import,
-  installer metadata and latest version, installers CRUD, reconfigure/upgrade,
+  installer metadata, latest and available versions, installers CRUD, reconfigure/upgrade,
   versions/archives, and marketplace installer status.
