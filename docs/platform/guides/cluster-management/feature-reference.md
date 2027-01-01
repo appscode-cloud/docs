@@ -28,9 +28,10 @@ Core platform capabilities. Must be installed before any other Feature Set.
 | **License Proxyserver** *(Recommended)* | Fetches and serves AppsCode product licenses. Required by KubeDB, KubeStash, Panopticon, KubeVault, Scanner. | — |
 | **FluxCD** *(Recommended)* | GitOps engine for declaratively syncing manifests from Git. All features are actually deployed in the cluster via flux HelmRelease. | — |
 | **OpenShift Adapter** | Adapts the platform to OpenShift. Enable only on OpenShift clusters. | — |
+| **CRD Manager** | Installs third-party CRDs that the platform needs and that are missing from the cluster. Installed automatically during import. A cluster that joins through a hub gets it only if the hub's platform version includes it. | OpenShift Adapter (OpenShift only) |
 | **Opscenter Features** *(Required)* | Internal configurator that renders feature definitions. Platform-managed. | — |
 
-Note: If you are an ArgoCD user, AppsCode provides a way to convert the flux HelmRelease to an Argo Application via a custom operator called FargoCD. This is configurable in the [selfhost](../../../selfhost-setup/install/_index.md) page.
+Note: If you are an ArgoCD user, AppsCode provides a way to convert the flux HelmRelease to an Argo Application via a custom operator called FargoCD. This is configurable in the [selfhost](../../../selfhost-setup/install/_index.md) page. To use Argo CD on a cluster you import, see [Import with Argo CD](../add-cluster/import-with-argocd.md).
 
 ![Configure Opscenter Core feature set showing Opscenter Features, Kube UI Server, License Proxyserver, FluxCD, and OpenShift Adapter](../images/feature-reference-images/featureset-opscenter-core.png)
 
@@ -42,7 +43,8 @@ Scheduled backup and recovery for Kubernetes applications and databases.
 
 | Feature | Why enable | Prerequisites |
 |---|---|---|
-| **Stash 2.0** *(Recommended)* | Backup and restore of apps and databases via KubeStash. The current backup engine. | License Proxyserver |
+| **Stash 2.0** *(Recommended)* | Backup and restore of apps and databases via KubeStash. The current backup engine. Cert Manager issues its webhook certificates. | Cert Manager, License Proxyserver |
+| **KubeStash Opscenter** *(Recommended)* | UI and monitoring for KubeStash. Enabled by default on new hubs. | Stash 2.0, Panopticon, Grafana Operator |
 | **Stash Presets** *(Recommended)* | Ready-made backup storage and retention policy configurations. | — |
 | **Stash** | Legacy backup operator (Stash 1.0). Enable only to keep existing Stash 1.0 setups working. | License Proxyserver |
 | **Stash Opscenter** | UI and Grafana monitoring for Stash. | Stash, Panopticon, Grafana Operator |

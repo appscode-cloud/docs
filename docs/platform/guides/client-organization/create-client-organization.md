@@ -94,13 +94,15 @@ In the final step, configure the telemetry settings that will be applied to the 
 ![Create Client Organization wizard — Step 4, Telemetry Configuration with monitoring type, log retention, and metrics retention periods](.././images/telemetry-configuration.png)
 
 - **Select Monitoring Cluster** — the observability cluster that will store this organization's telemetry. Its `tenant-operator` provisions a `Tenant` on the cluster's TelemetryStack, isolating the organization's data within the shared stack. See [OpenTelemetry Monitoring](../../cluster-management/otel-monitoring.md) for how the monitoring cluster is set up.
-- **Logs** — set the **Retention Period** for collected logs.
+- **Logs** — set the **Retention period** for collected logs. If the monitoring cluster uses VictoriaLogs and its TelemetryStack lists retentions, this is a dropdown and you must pick one of them. Otherwise, enter a duration such as `15d`.
 - **Metrics** - set the retention for collected metrics. The fields depend on the storage backend of the selected monitoring cluster:
-  - **Thanos** - three fields:
+  - **Thanos** - if the TelemetryStack lists retentions, one **Retention** dropdown. Each option is a fixed set of raw, 5m, and 1h values, and you must pick one. Otherwise, three fields:
     - **Raw Retention** - how long raw (full resolution) metrics are kept.
     - **5m Retention** - how long five-minute resolution metrics are kept.
     - **1h Retention** - how long one-hour resolution metrics are kept.
   - **VictoriaMetrics** - one **Retention** field. VictoriaMetrics does not downsample, so all samples are kept at full resolution for this period. Size the monitoring cluster's disks for it.
+
+If the retention you need is not in the dropdown, ask the administrator of the monitoring cluster to add it to the TelemetryStack.
 
 Click **Submit** to create the client organization, or **Previous** to go back.
 
