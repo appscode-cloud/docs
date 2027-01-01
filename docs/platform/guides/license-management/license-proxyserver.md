@@ -58,7 +58,7 @@ Key configurations embedded in the installer include:
 #### License Acquisition and Rotation
 
 - **Initial Acquisition:** Upon startup, the `license-proxyserver` contacts AppsCode.com, identifies its cluster (based on its configuration or a token provided during installation), and requests licenses for the products covered by any active online contracts associated with that cluster.
-- **Periodic Rotation:** Licenses issued in online mode have a finite, relatively short lifespan (e.g., the default is 7 days). Before a license expires, the `license-proxyserver` automatically attempts to renew it by contacting the AppsCode backend. This ensures continuous legal operation of the products.
+- **Periodic Rotation:** Licenses issued in online mode have a finite, relatively short lifespan (e.g., the default is 7 days). If the contract is an `offline` contract, the license is valid until the contract ends instead. Before a license expires, the `license-proxyserver` automatically attempts to renew it by contacting the AppsCode backend. This ensures continuous legal operation of the products.
 
 **Benefits:**
 - **Up-to-date Compliance:** Ensures the cluster is always checked against the latest contract status. If a contract is terminated or expires, new licenses will not be issued, maintaining compliance.
@@ -114,8 +114,10 @@ The output of `kubectl get licensestatus` provides several key pieces of informa
 - **ID:** A unique identifier for this specific license.
 - **PRODUCT:** The name of the KubeDB Platform product that this license status pertains to (e.g., `kubedb`, `kubestash`, `platform` etc.).
 - **REQUESTER:** The specific `component` or `service account` within the cluster that requested and is utilizing this license. This helps pinpoint which part of a KubeDB Platform product installation is covered by this license entry (e.g., `system:serviceaccount:kubedb:kubedb-kubedb-provisioner`).
-- **CONTRACT:** This field indicates the identifier of the AppsCode contract which is utilized providing the license. There are two scenarios on how this field is populated: <br><br>
-  - If a cluster is not explicitly associated with any contract in the Billing Console, AppsCode automatically provides a `1-month (30-day)` free trial license. In such cases, the `CONTRACT` column in the `licensestatus` output will display `0`. This temporary license is particularly helpful for customers during initial testing and evaluation periods. Each cluster is eligible for this free trial only once. ![Free Trial License](../images/license-status-free-contract.png)
+- **CONTRACT:** This field indicates the identifier of the AppsCode contract which is utilized providing the license. How this field is populated depends on the contracts associated with the cluster: <br><br>
+  - If a cluster is not associated with any contract for the product in the Billing Console, not even an expired one, AppsCode automatically provides a `1-month (30-day)` free trial license. In such cases, the `CONTRACT` column in the `licensestatus` output will display `0`. This temporary license is particularly helpful for customers during initial testing and evaluation periods. Each cluster is eligible for this free trial only once. ![Free Trial License](../images/license-status-free-contract.png)
   - Otherwise, if a cluster is associated with a specific contract, this column will display the actual `CONTRACT ID` from the Billing Console, allowing administrators to `cross-reference` the license with the detailed contract terms. ![Paid License](../images/license-status-paid-contract.png)
+  - If several active contracts cover the same product for a cluster, the one with the latest end date is used.
+  - If a cluster's paid contract has expired, the cluster stays on that contract and does not get a free trial. Renew the contract, or associate the cluster with another active contract, to get a valid license again.
 - **VALID:** This field indicates the remaining validity period for the current license instance.
 - **ROTATES:** This field indicates when the license is next scheduled for rotation or renewal.

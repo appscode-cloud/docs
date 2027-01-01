@@ -15,6 +15,8 @@ section_menu_id: guides
 
 Site administrators can control who is allowed to register on the platform by managing approved domains and toggling user sign-up access.
 
+> **Applies to `v1_only` and `dual`.** In `v2_only`, KubeDB Platform has no sign-up page, so these settings have no effect. A site administrator creates accounts from [User Accounts](../user-account.md). If organization single sign-on or SCIM is enabled, accounts can also come from the organization's identity provider. See [Sign-in Modes](../../../../selfhost-setup/install/sign-in-modes.md).
+
 ## Overview
 
 ![Sign-up Configuration Overview](../../images/sign-up-config-1.png)

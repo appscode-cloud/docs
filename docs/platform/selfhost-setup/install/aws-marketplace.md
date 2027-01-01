@@ -257,7 +257,7 @@ These credentials define the primary super-user and the initial organizational s
   - **Secret Access Key:** AWS secret access key, these credentials will be used to manage resources to your aws account, like create bucket or create cluster.
   - **Admin Account Display Name:** The display name for the administrator account.
   - **Admin Account Email:** The email address for the administrator account.
-  - **Admin Account Password:** The password for the administrator account.You may manually set a password or leave it blank to allow the system to **auto-generate** a secure administrative password.
+  - **Admin Account Password:** The password for the administrator account. You may manually set a password or leave it blank to allow the system to **auto-generate** a secure administrative password. A password you set yourself must have at least six characters, one number and one special character.
   - **Initial Organization Name:** You can choose what will be the initial organization name for your account
 
 For openshift cluster toggle Red Hat OpenShift cluster and give Kube API Server endpoint 

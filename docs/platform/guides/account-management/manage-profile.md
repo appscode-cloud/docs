@@ -19,9 +19,10 @@ Personalize your account details and profile picture under **USER SETTINGS > Pro
 
 ![Update Profile Info](../images/manage-profile-1.png)
 
-Update your public identity and contact information in the **Manage Profile** section:
+Update your public identity in the **Manage Profile** section:
 
-- **Fields:** Modify your **Username**, **Full Name**, **Email Address**, **Biography**, **Website**, and **Location**.
+- **Fields:** Modify your **Username**, **Full Name**, **Biography**, **Website**, and **Location**.
+- **Email Address:** You cannot change your email address with this form; an update that changes it is refused. In `v2_only`, email addresses are managed in Casdoor. See [Sign-in Modes](../../../selfhost-setup/install/sign-in-modes.md).
 - **Save:** Click **Update Profile** to apply changes.
 
 ## 2. Manage Avatar

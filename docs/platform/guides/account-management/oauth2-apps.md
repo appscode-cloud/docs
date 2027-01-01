@@ -13,6 +13,8 @@ section_menu_id: guides
 
 # Application Overview
 
+> **Applies to `v1_only` and `dual`.** This page is not available in `v2_only`, where KubeDB Platform is no longer an OAuth2 provider. Ask your administrator to register the application in Casdoor instead. See [Sign-in Modes](../../../selfhost-setup/install/sign-in-modes.md).
+
 ![OAuth2 Applications Overview](../images/OAuth1.png)
 
 Navigate to **User Settings > Applications** to manage how third-party services interact with your account. This page is divided into two sections:
