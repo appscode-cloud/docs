@@ -17,14 +17,16 @@ These endpoints manage the telemetry (observability) stack of an organization. A
 receive telemetry from other clusters. The APIs here list monitoring clusters, install the
 OpenTelemetry-based telemetry stack on a cluster, generate the `appscode-otel-stack` Helm
 values that *target* clusters use to ship data to a monitoring cluster, expose the
-monitoring cluster's ingress host, and list the tenants it serves.
+monitoring cluster's ingress host, metrics backend and retention options, enable centralized
+monitoring on the hub cluster, and list the tenants it serves.
 
 All paths below are relative to the API base `/api/v1`; the full prefix for this page is
 `/api/v1/telemetry`.
 
-**Auth for all endpoints on this page:** bearer **token** plus **org-admin** context — the
-caller must be an admin of the `{owner}` organization. `{owner}` is the slug of an
-organization or user that owns the cluster.
+**Auth:** every endpoint on this page requires a bearer **token**. Endpoints that read a
+monitoring cluster by name also require the caller to be `{owner}` itself or a member of the
+`{owner}` organization. The others use the caller's own credentials for the cluster. `{owner}`
+is the slug of an organization or user that owns the cluster.
 
 A documented call looks like:
 
@@ -42,7 +44,7 @@ curl -H "Authorization: token $AKP_TOKEN" \
 Returns the names of clusters imported by the owner that are configured as monitoring
 clusters, optionally filtered to the region of a target cluster.
 
-- **Auth:** token + org admin (admin of `{owner}`).
+- **Auth:** token; the caller must be `{owner}` itself or a member of the `{owner}` organization.
 
 **Path parameters:**
 
@@ -78,7 +80,7 @@ clusters, optionally filtered to the region of a target cluster.
 Creates a `TelemetryStack` custom resource on the given cluster and marks that cluster as a
 monitoring cluster. This is the install step for the telemetry stack.
 
-- **Auth:** token + org admin (admin of `{owner}`).
+- **Auth:** token + cluster assignment (the caller's own credentials for the cluster are used).
 
 **Path parameters:**
 
@@ -127,7 +129,7 @@ returned verbatim from the cluster.
 Returns the Helm values for the `opentelemetry-kube-stack` chart to install on a *target*
 cluster so that it ships telemetry to the given monitoring cluster.
 
-- **Auth:** token + org admin (admin of `{owner}`).
+- **Auth:** token; the caller must be `{owner}` itself or a member of the `{owner}` organization.
 
 **Path parameters:**
 
@@ -178,7 +180,7 @@ sanitized example:
 Returns the ingress host (hostname or IP) of the given monitoring cluster, used by
 telemetry collectors as their upstream endpoint.
 
-- **Auth:** token + org admin (admin of `{owner}`).
+- **Auth:** token; the caller must be `{owner}` itself or a member of the `{owner}` organization.
 
 **Path parameters:**
 
@@ -197,12 +199,177 @@ telemetry collectors as their upstream endpoint.
 
 ---
 
+### GET /telemetry/{owner}/{cluster}/stack/victoria-metrics
+
+Reports whether the `TelemetryStack` of the given monitoring cluster stores metrics in
+VictoriaMetrics.
+
+- **Auth:** token; the caller must be `{owner}` itself or a member of the `{owner}` organization.
+
+**Path parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `owner` | string | Organization (or user) slug. |
+| `cluster` | string | Name of the monitoring cluster. |
+
+**Response `200`:** a JSON boolean. `false` means the stack uses another metrics backend,
+such as Thanos.
+
+```json
+true
+```
+
+**Errors:** `403` when the caller is not an organization member; `500` when the owner, the
+cluster, or its `TelemetryStack` cannot be read.
+
+---
+
+### GET /telemetry/{owner}/{cluster}/stack/metrics-retentions
+
+Lists the Thanos metrics retentions that a tenant of this monitoring cluster can pick from.
+
+- **Auth:** token; the caller must be `{owner}` itself or a member of the `{owner}` organization.
+
+**Path parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `owner` | string | Organization (or user) slug. |
+| `cluster` | string | Name of the monitoring cluster. |
+
+**Response `200`:** a JSON array of retention options. The array is empty when the stack does
+not use Thanos, or has no Thanos compactor configured.
+
+```json
+[
+  { "raw": "7d", "fiveMinutes": "30d", "oneHour": "180d", "storageSize": "50Gi" }
+]
+```
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `raw` | string | Retention of raw samples. |
+| `fiveMinutes` | string | Retention of 5-minute downsampled data. |
+| `oneHour` | string | Retention of 1-hour downsampled data. |
+| `storageSize` | string | Compactor storage size for this retention, when it overrides the stack default. |
+
+**Errors:** `403` when the caller is not an organization member; `500` when the owner, the
+cluster, or its `TelemetryStack` cannot be read.
+
+---
+
+### GET /telemetry/{owner}/{cluster}/stack/logs-retentions
+
+Lists the VictoriaLogs retentions that a tenant of this monitoring cluster can pick from.
+
+- **Auth:** token; the caller must be `{owner}` itself or a member of the `{owner}` organization.
+
+**Path parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `owner` | string | Organization (or user) slug. |
+| `cluster` | string | Name of the monitoring cluster. |
+
+**Response `200`:** a JSON array of retention options. The array is empty when the stack does
+not use VictoriaLogs (for example, when logs are stored in ClickHouse).
+
+```json
+[
+  { "retention": "30d", "storageSize": "100Gi" }
+]
+```
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `retention` | string | Log retention period. |
+| `storageSize` | string | Storage size for this retention. |
+
+**Errors:** `403` when the caller is not an organization member; `500` when the owner, the
+cluster, or its `TelemetryStack` cannot be read.
+
+---
+
+## Centralized monitoring
+
+### GET /telemetry/{owner}/{cluster}/centralized-monitoring
+
+Reports which of the features that centralized monitoring needs are enabled on the cluster.
+
+- **Auth:** token + cluster assignment (the caller's own credentials for the cluster are used).
+
+**Path parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `owner` | string | Organization (or user) slug. |
+| `cluster` | string | Name of the hub cluster. |
+
+**Response `200`:**
+
+```json
+{
+  "enabled": false,
+  "features": {
+    "config-syncer": true,
+    "thanos-operator": true,
+    "prom-label-proxy": false,
+    "tenant-operator": false
+  }
+}
+```
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `enabled` | boolean | `true` only when every feature in `features` is enabled. |
+| `features` | object | Map of feature name to whether it is enabled. |
+
+---
+
+### POST /telemetry/{owner}/{cluster}/centralized-monitoring
+
+Starts installing the centralized monitoring features that the cluster lacks, as a background
+task. The cluster must be the OCM hub cluster.
+
+- **Auth:** token + cluster assignment (the caller's own credentials for the cluster are used).
+
+**Path parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `owner` | string | Organization (or user) slug. |
+| `cluster` | string | Name of the hub cluster. |
+
+**Query parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `response-id` | string | No | Identifier for the task's progress messages. Generated when omitted. |
+| `notify` | boolean | No | Whether to send progress notifications (defaults to `true`). |
+
+**Request body:** none.
+
+**Response `200`:** a `TaskResponse` for the submitted task.
+
+```json
+{ "id": "<task-id>", "subject": "<nats-subject>" }
+```
+
+**Response `204`:** every feature is already enabled, so nothing was started.
+
+**Errors:** `400` when the cluster is not the hub cluster.
+
+---
+
+## Tenants
+
 ### GET /telemetry/{owner}/{cluster}/tenants/ownerlist
 
 Lists the `Tenant` custom resources present on the given monitoring cluster, returning a
 map of tenant owner identifier (`ace.user.{id}`) to the KubeDB Platform user/organization name.
 
-- **Auth:** token + org admin (admin of `{owner}`).
+- **Auth:** token + cluster assignment (the caller's own credentials for the cluster are used).
 
 **Path parameters:**
 

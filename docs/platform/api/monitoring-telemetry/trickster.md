@@ -26,10 +26,11 @@ Prometheus backends and enforces per-tenant access. There are three concerns:
 All paths below are relative to the API base `/api/v1`; the full prefix for this page is
 `/api/v1/trickster`.
 
-**Auth for all endpoints on this page:** bearer **token** plus **org-admin** context. For
-the register/unregister routes the referenced cluster (via `clusterUID`) must belong to the
-caller's org; for the auth hook the caller must be a member/owner of the org that owns the
-identified cluster.
+**Auth:** every endpoint on this page requires a bearer **token**. For the register/unregister
+routes, the cluster given by `clusterUID` must belong to the caller's own account or, for an
+organization's system user, to that organization. With `clientOrgID`, the cluster must belong to
+that client organization and be managed by this account. For the auth hook, the caller must own
+the identified cluster or be a member of the organization that owns it.
 
 A documented call looks like:
 
@@ -47,7 +48,7 @@ curl -H "Authorization: token $AKP_TOKEN" \
 Registers a Prometheus backend with the Trickster proxy and returns a Grafana datasource
 response.
 
-- **Auth:** token + org admin.
+- **Auth:** token; the cluster must belong to the caller's account (see above).
 
 **Request body** (`RegisterRequest`):
 
@@ -126,7 +127,7 @@ and `datasource` mirror the resolved Grafana context.
 Removes the Trickster backend and Grafana datasource associated with the given Prometheus
 context.
 
-- **Auth:** token + org admin.
+- **Auth:** token; the cluster must belong to the caller's account (see above).
 
 **Request body** (`PrometheusContext`):
 
@@ -163,7 +164,7 @@ context.
 Registers a Prometheus backend with the Trickster proxy and returns a **Perses** datasource
 response. Same request body as `/trickster/register`.
 
-- **Auth:** token + org admin.
+- **Auth:** token; the cluster must belong to the caller's account (see above).
 
 **Request body** (`RegisterRequest`): identical to
 [`POST /trickster/register`](#post-tricksterregister).
@@ -199,7 +200,7 @@ The `perses` object is a `PersesConfig` (connection fields plus a `dashboard`
 Removes the Trickster backend and Perses datasource associated with the given Prometheus
 context. Same request body as `/trickster/unregister`.
 
-- **Auth:** token + org admin.
+- **Auth:** token; the cluster must belong to the caller's account (see above).
 
 **Request body** (`PrometheusContext`): identical to
 [`POST /trickster/unregister`](#post-tricksterunregister).
@@ -219,8 +220,8 @@ the org that owns) the cluster identified by the `uid.clusterid[.projectid]` seg
 returns owner/cluster/tenant metadata. The trailing wildcard captures the proxied request
 path.
 
-- **Auth:** token + org admin — the caller must be a member of the organization that owns
-  the identified cluster.
+- **Auth:** token; the caller must own the identified cluster or be a member of the
+  organization that owns it.
 
 **Path parameters:**
 
@@ -230,14 +231,14 @@ path.
 | `path` | string | Remaining proxied request path, matched by the trailing wildcard (e.g. `api/v1/query`). |
 
 **Response `200`:** a JSON object of string values containing the keys `owner`,
-`clusterName`, `tenantID`, and optionally `clientOrg`.
+`clusterName`, and `tenantID`. `clientOrg` is `"true"` when the owner is a client organization,
+and is omitted otherwise.
 
 ```json
 {
   "owner": "appscode",
   "clusterName": "arnob-monitoring",
-  "tenantID": "ace.user.3",
-  "clientOrg": ""
+  "tenantID": "ace.user.3"
 }
 ```
 

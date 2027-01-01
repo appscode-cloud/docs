@@ -25,13 +25,14 @@ python3 hack/api-doc-sync/compare.py /tmp/routes.txt docs/platform/api \
     docs/platform/api/openapi.yaml > /tmp/api-diff.txt
 ```
 
-`extract_routes.py` walks the registration call graph from `RegisterRoutes` and
+`extract_routes.py` walks the registration call graph from `registerAll` and
 `RegisterMarketplaceServiceRoutes`, so a helper called inside
 `m.Group("/user", …)` correctly gets the `/user` prefix. Read its docstring
 before trusting an odd-looking path.
 
-**Baseline:** the last full run extracted **547 routes** (545 unique
-method+path) and ended with complete md and openapi.yaml coverage.
+**Baseline:** the last full run extracted **580 routes** (578 unique
+method+path) and ended with complete md and openapi.yaml coverage, except the
+`/platform-backup` group (17 routes), which is deliberately left for a later PR.
 
 **Sanity gate:** if the route count dropped sharply versus the baseline, or many
 paths look truncated, the extractor has stopped understanding a new registration
@@ -107,6 +108,7 @@ instead of inventing fields.
 
 ```bash
 python3 hack/api-doc-sync/refresh_reference.py            # re-inlines the spec into reference/api.html
+python3 hack/api-doc-sync/refresh_v2_reference.py "$B3/docs/openapi/akp.rest.openapi.json"  # v2 page; keep the service table in v2/overview.md in step
 python3 -c "import yaml;yaml.safe_load(open('docs/platform/api/openapi.yaml'))"
 liche -p -h -l -s <each changed md file>                # exactly as CI runs it
 python3 hack/api-doc-sync/compare.py /tmp/routes.txt docs/platform/api \

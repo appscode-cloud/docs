@@ -8,7 +8,7 @@ enclosing path prefix and group middlewares.
 Usage:
     extract_routes.py [--entry func[,func...]] <dir-or-file> [...]
 
-Default entries: RegisterRoutes and RegisterMarketplaceServiceRoutes
+Default entries: registerAll and RegisterMarketplaceServiceRoutes
 (both in routers/api/v1/api.go). Paths are printed without the /v1 prefix,
 i.e. exactly as the docs write them relative to /api/v1.
 
@@ -201,7 +201,7 @@ def emit(fname, funcs, prefix, inherited, rows, stackset):
 
 def main():
     argv = sys.argv[1:]
-    entries = ["RegisterRoutes", "RegisterMarketplaceServiceRoutes"]
+    entries = ["registerAll", "RegisterMarketplaceServiceRoutes"]
     if argv and argv[0] == "--entry":
         entries = argv[1].split(","); argv = argv[2:]
     files = []

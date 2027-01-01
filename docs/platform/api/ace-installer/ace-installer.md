@@ -226,7 +226,7 @@ returns the resulting installer metadata.
 
 ---
 
-## Installer metadata and latest version
+## Installer metadata and available versions
 
 ### GET /ace-installer/installer-meta
 
@@ -258,6 +258,27 @@ Returns the latest available installer chart version.
 
 > **Verified:** returned `404` against `appscode` on the self-hosted platform on
 > 2026-07-14 (AppsCode-hosted only; route not registered).
+
+### GET /ace-installer/versions
+
+Lists the installer versions that an installer can be generated with. The latest version comes
+first.
+
+- **Auth:** token; org context; requires `view_installers`.
+- **Query parameters:** `org` (string, required).
+- **Response `200`:**
+
+  ```json
+  [
+    { "version": "v2026.11.15", "latest": true },
+    { "version": "v2026.6.19", "latest": false }
+  ]
+  ```
+
+  | Field | Type | Description |
+  |-------|------|-------------|
+  | `version` | string | Installer chart version. |
+  | `latest` | boolean | Whether this is the latest version. |
 
 ---
 

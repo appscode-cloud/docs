@@ -264,7 +264,7 @@ Get the two-factor enrollment status.
 
 > **Verified:** `GET /user/settings/security/` returned `200` against `appscode` on 2026-07-14.
 
-### GET /user/settings/security/twofa/enroll
+### POST /user/settings/security/twofa/enroll/begin
 
 Begin two-factor enrollment: generate a TOTP secret and QR image.
 
@@ -283,6 +283,20 @@ Begin two-factor enrollment: generate a TOTP secret and QR image.
 |-------|------|-------------|
 | `twoFASecret` | string | TOTP secret to add to an authenticator app. |
 | `twoFAImageURL` | string | `data:image/png;base64` encoded QR code. |
+
+Complete the enrollment with `POST /user/settings/security/twofa/enroll`.
+
+### GET /user/settings/security/twofa/enroll
+
+Same as `POST /user/settings/security/twofa/enroll/begin`.
+
+> **Deprecated:** this `GET` changes state, so use `POST /user/settings/security/twofa/enroll/begin` instead.
+> Responses carry a `Deprecation: true` header and a `Warning: 299` header, and the
+> `GET` will be removed in a later release.
+
+- **Auth:** Token.
+
+**Response:** `200 OK` — a `Security` object.
 
 > **Verified:** `GET /user/settings/security/twofa/enroll` returned `200` against `appscode` on 2026-07-14. (Secret redacted above.)
 

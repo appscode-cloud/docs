@@ -63,6 +63,7 @@ Create a new organization owned by the authenticated user.
 | `orgType` | string | no | One of `public` (default), `limited`, or `private`. |
 | `rancherManagementClusterEndPoint` | string | no | Rancher management cluster endpoint (for Rancher-origin orgs). |
 | `visibility` | string | no | One of `""`, `public`, `limited`, `private`. |
+| `passthroughLicenseAllowed` | boolean | no | Whether the organization may use passthrough licensing. Only a site admin can set it to `true`; others receive `403`. |
 
 **Response:** `201 Created` with the created `Organization`:
 
@@ -77,7 +78,8 @@ Create a new organization owned by the authenticated user.
   "location": "Remote",
   "rancherManagementClusterEndPoint": "",
   "visibility": "public",
-  "orgType": 0
+  "orgType": 0,
+  "passthroughLicenseAllowed": false
 }
 ```
 
@@ -144,7 +146,8 @@ Get an organization's details (returned if visible to the requesting user).
   "location": "",
   "rancherManagementClusterEndPoint": "",
   "visibility": "public",
-  "orgType": 6
+  "orgType": 6,
+  "passthroughLicenseAllowed": false
 }
 ```
 
@@ -152,7 +155,8 @@ Get an organization's details (returned if visible to the requesting user).
 
 ### PATCH /orgs/{orgname}
 
-Update an organization's profile fields.
+Update an organization's profile fields. Send only what you want to change: omitted
+fields are left unchanged.
 
 - **Auth:** token + `authzCheck(edit:org)` (`Organization_CanEditOrg`).
 
@@ -170,7 +174,6 @@ Update an organization's profile fields.
   "description": "Updated description",
   "website": "https://acme.example.com",
   "location": "Remote",
-  "orgType": "limited",
   "visibility": "limited"
 }
 ```
@@ -181,11 +184,13 @@ Update an organization's profile fields.
 | `description` | string | no | Free-text description. |
 | `website` | string | no | Website URL. |
 | `location` | string | no | Location text. |
-| `orgType` | string | no | One of `public`, `limited`, or `private`. |
-| `rancherManagementClusterEndPoint` | string | no | Rancher management cluster endpoint. |
-| `visibility` | string | no | One of `""`, `public`, `limited`, `private`. |
+| `orgType` | string | no | Accepted, but not applied by this endpoint. |
+| `rancherManagementClusterEndPoint` | string | no | Accepted, but not applied by this endpoint. |
+| `visibility` | string | no | One of `public`, `limited`, `private`. Omitted or `""` leaves it unchanged. |
+| `passthroughLicenseAllowed` | boolean | no | Whether the organization may use passthrough licensing. Only a site admin can change it. |
 
 **Response:** `200 OK` with the updated `Organization` (same shape as `GET /orgs/{orgname}`).
+`403` if a caller who is not a site admin tries to change `passthroughLicenseAllowed`.
 
 ### DELETE /orgs/{orgname}
 
@@ -209,7 +214,8 @@ Delete an organization.
 Check whether a user exists (in the org context). Looks up a user by username and
 returns their profile if the user exists and is active.
 
-- **Auth:** token (org context).
+- **Auth:** token + organization membership (`reqOrgMembership`); site admins are
+  exempt. Other callers receive `403`.
 
 **Path parameters:**
 
@@ -239,10 +245,9 @@ returns their profile if the user exists and is active.
 
 ### GET /orgs/{orgname}/is-owner
 
-Return `200` if the authenticated user is an owner of the organization. Ownership is
-enforced by upstream middleware.
+Return `200` if the authenticated user is an owner of the organization.
 
-- **Auth:** token (org context).
+- **Auth:** token.
 
 **Path parameters:**
 
@@ -250,7 +255,14 @@ enforced by upstream middleware.
 |---|---|---|
 | `orgname` | string | Organization slug. |
 
-**Response:** `200 OK` (empty body) when the caller is an owner; otherwise `403`.
+**Response:** the answer is the status code; the body is not meaningful.
+
+| Status | Meaning |
+|---|---|
+| `200` | The caller is an owner. |
+| `401` | The request is not authenticated. |
+| `403` | The caller is not an owner. |
+| `404` | The organization does not exist. |
 
 > **Verified:** `GET` returned `200` for `appscode` on 2026-07-14.
 

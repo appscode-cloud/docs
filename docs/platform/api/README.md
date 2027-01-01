@@ -24,10 +24,22 @@ endpoint on the per-group pages lists its HTTP method, path, authentication,
 path/query parameters, and request/response shapes so you can implement a client
 directly against it.
 
-All routes are served under the `/api/v1` prefix unless noted otherwise. The
-marketplace webhook service is a separate listener rooted at `/marketplace/api/v1`.
+The server has two REST APIs:
 
-A machine-readable [OpenAPI 3.0.3 specification](../api/openapi.yaml) of this API is
+| API | Base path | Availability | Documentation |
+|---|---|---|---|
+| v1 | `/api/v1` | `v1_only` and `dual` identity modes; a small set of routes in `v2_only` | This page and the per-group pages |
+| v2 | `/api/v2` | Off by default; `dual` and `v2_only` identity modes only | [v2 overview](../api/v2/overview/), [interactive v2 reference](../api/reference-v2/) |
+
+The identity mode is a server setting. The server defaults to `v1_only`, but new self-hosted installers
+set `v2_only` starting with `v2026.11.15`. See
+[v1 and v2](../api/v2/overview/#v1-and-v2) for what each mode serves.
+
+The rest of this page describes v1 unless it says otherwise. All v1 routes are served under the
+`/api/v1` prefix unless noted otherwise. The marketplace webhook service is a separate listener
+rooted at `/marketplace/api/v1`.
+
+A machine-readable [OpenAPI 3.0.3 specification](../api/openapi.yaml) of the v1 API is
 also available (`openapi.yaml`) — load it into any OpenAPI tool (Swagger UI, Redoc,
 `openapi-generator`) to explore the API or generate a client. A self-contained,
 interactive [Swagger UI viewer](../api/reference/) (with the spec inlined) is also
@@ -62,26 +74,30 @@ Key runtime facts:
 
 ## Authentication & Authorization
 
-Most endpoints require a personal access token. Send it as an HTTP header:
+Most endpoints require a personal access token. How you can send it, and what else is accepted, depends
+on the API version:
 
-```
-Authorization: token <YOUR_TOKEN>
-```
+| | v1 (`/api/v1`) | v2 (`/api/v2`) |
+|---|---|---|
+| `Authorization: Bearer <YOUR_TOKEN>` | Yes | Yes |
+| `Authorization: token <YOUR_TOKEN>` | Yes | No |
+| `token` or `access_token` query parameter | Deprecated | No |
+| HTTP Basic with an account password | Yes, with an OTP if 2FA is on | No |
+| Session cookie (`i_like_ace`) | Only with a valid CSRF token | No |
 
-You can also pass it as a `token` or `access_token` query parameter. Token-management
-endpoints accept HTTP Basic auth. The web console uses a session cookie
-(`i_like_ace`); a session cookie alone does **not** authenticate the token-guarded
-REST endpoints — use a token.
+Prefer the `Authorization` header in v1 too: a token in the URL can end up in logs. The v1 token-management
+endpoints require HTTP Basic auth. See [v2 authentication](../api/v2/overview/#authentication) for the
+v2 token types.
 
 The server supports several authentication mechanisms:
 
 | Mechanism | Used by | Notes |
 |---|---|---|
 | Session cookie | Web console | Cookie-based sign-in; CSRF-protected |
-| Personal access token / Bearer token | API clients, CLI | `Authorization: token <t>`, `?token=`, `?access_token=` |
-| Basic auth | Token management endpoints | With optional OTP (2FA) |
+| Personal access token / Bearer token | API clients, CLI | `Authorization: Bearer <t>`; v1 also takes `Authorization: token <t>` and, deprecated, `?token=` and `?access_token=` |
+| Basic auth | v1 token management endpoints | With an OTP if 2FA is on |
 | OAuth2 / OIDC | SSO; the KubeDB Platform API Server is both provider and consumer | `/accounts/login/oauth/*`, `/accounts/.well-known/openid-configuration` |
-| LDAP / PAM | Enterprise sign-in sources | Configured by site admins |
+| LDAP | Enterprise sign-in sources | Configured by site admins |
 | 2FA / WebAuthn | User accounts | TOTP, scratch tokens, security keys |
 | License-based auth | Member clusters | Clusters authenticate with issued licenses / cluster tokens |
 | Sudo | Site admins | Impersonate a user via `sudo` param/header |
@@ -98,9 +114,14 @@ reference tables). Common middleware referenced in the API tables:
 Baseline middleware on every `/api/v1` route: optional-sign-in, NATS connection cleanup,
 security headers (`nosniff`), API context, sudo support.
 
+Request bodies on `/api/v1` are limited to 32 MiB by default. The v2 REST API has its own limit, 1 MiB by
+default.
+
 ## API Groups
 
-The v1 API surface is organized into the following logical groups:
+The v1 API surface is organized into the following logical groups. The Availability column applies to the
+`v1_only` and `dual` identity modes; in `v2_only`, only [a small set of v1 routes](../api/v2/overview/#v1-and-v2)
+remains. For the v2 services, see the [v2 overview](../api/v2/overview/#services).
 
 | # | Group | Base path(s) | What it covers | Availability |
 |---|-------|--------------|----------------|--------------|
@@ -120,7 +141,7 @@ The v1 API surface is organized into the following logical groups:
 | 14 | [Marketplace](../api/marketplace/overview/) | `/api/v1/marketplaces` (separate service), `/api/v1/proxy/metered-billing` | Cloud-marketplace webhooks & metering | marketplace deployments |
 | 15 | [Monitoring & Telemetry](../api/monitoring-telemetry/overview/) | `/api/v1/telemetry`, `/api/v1/trickster` | Telemetry stack, Trickster auth proxy | always |
 | 16 | [Rancher Integration](../api/rancher/overview/) | `/api/v1/rancher` | Rancher sync & proxy | always |
-| 17 | [Helm Chart Repositories (public)](../api/chart-repositories/overview/) | `/api/v1/chartrepositories` | Public Helm chart repositories | always |
+| 17 | [Helm Chart Repositories](../api/chart-repositories/overview/) | `/api/v1/chartrepositories` | Helm chart repositories, charts, and versions (token required) | always |
 | 18 | [Miscellaneous & Site Settings](../api/miscellaneous/overview/) | `/api/v1/version`, `/api/v1/markdown`, `/api/v1/branding`, ... | Version, markdown, health | always |
 
 ![KubeDB Platform /api/v1 API group map](../api/images/api-groups.svg)
@@ -143,7 +164,7 @@ The v1 API surface is organized into the following logical groups:
 
 | Mode | `DEPLOYMENT_TYPE` | Notes |
 |---|---|---|
-| AppsCode-hosted (SaaS) | `Hosted` | Full surface incl. contracts admin, installer, Firebase tokens |
+| AppsCode-hosted (SaaS) | `Hosted` | Full surface incl. contracts admin, installer |
 | Self-hosted | `SelfHostedProduction` (offline installs also set the separate `OfflineInstaller` flag) | Runs from a generated installer bundle; `/selfhost` console URL |
 | AWS Marketplace | `AWSMarketplace` | Marketplace webhooks + AWS metering proxy enabled |
 | GCP Marketplace | `GoogleCloudMarketplace` | Marketplace webhooks + GCP metering proxy enabled |
@@ -151,7 +172,7 @@ The v1 API surface is organized into the following logical groups:
 
 Feature gating summary:
 
-- `AppsCodeHosted` → contracts admin APIs, installer APIs, org claim, Firebase token.
+- `AppsCodeHosted` → contracts admin APIs, installer APIs, org claim.
 - `IsBillingEnabled()` → billing dashboard APIs (admin, user, usage reports).
 - `DeploymentType` → which marketplace metering proxy (if any) is registered.
 - License enforcement is compiled in (`ENFORCE_LICENSE=true`); the server validates its own license at startup.

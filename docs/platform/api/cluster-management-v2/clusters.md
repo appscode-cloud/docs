@@ -79,7 +79,7 @@ provider or insufficient permissions). Both return a `SkipCredentialsResponse`:
 
 List all hub clusters owned by the user across their organizations.
 
-**Auth:** token.
+**Auth:** token + `viewer:org_mgmt` (organization viewer).
 
 **Response:** `200` — an array of `HubCluster`. `400` if the user owns no organization.
 
@@ -125,7 +125,7 @@ List all hub clusters owned by the user across their organizations.
 
 Get hub cluster connection info (API server and token) for the owner's OCM hub clusters.
 
-**Auth:** token.
+**Auth:** token + `viewer:org_mgmt` (organization viewer).
 
 **Path parameters:**
 
@@ -156,7 +156,7 @@ bearer `token`. `400` if listing OCM manager clusters fails.
 
 Check whether the owner has any hub cluster.
 
-**Auth:** token.
+**Auth:** token + `viewer:org_mgmt` (organization viewer).
 
 **Path parameters:**
 
@@ -175,6 +175,40 @@ fails.
 
 ---
 
+### GET /clustersv2/{owner}/argocd-clusters
+
+List the owner's imported clusters that run a ready Argo CD agent principal. These are the
+clusters a new cluster can join as its central Argo CD, by setting
+`components.argoCD.principalClusterName` in the
+[import options](#post-clustersv2ownervalidate).
+
+**Auth:** token + `viewer:org_mgmt` (organization viewer).
+
+**Path parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| owner | string | Organization slug or username. |
+
+**Response:** `200` — the candidate clusters, ordered by display name. Clusters that cannot be
+reached are left out.
+
+```json
+{
+  "centralClusters": [
+    { "name": "ace", "displayName": "ace", "namespace": "argocd" }
+  ]
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| centralClusters[].name | string | Cluster name. |
+| centralClusters[].displayName | string | Display name. |
+| centralClusters[].namespace | string | Argo CD namespace (omitted when empty). |
+
+---
+
 ### GET /clustersv2/cluster-profiles
 
 List available cluster profiles.
@@ -187,6 +221,29 @@ List available cluster profiles.
 profiles are used.
 
 > **Verified:** `GET` returned `200` against `appscode` on 2026-07-14.
+
+---
+
+### GET /clustersv2/{owner}/{cluster}/cluster-profiles/provisioned
+
+List the cluster profiles that the given hub cluster has provisioned to its cluster sets.
+These profiles are not editable.
+
+**Auth:** token + cluster assignment (the caller's own credentials for the cluster are used).
+
+**Path parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| owner | string | Organization slug or username. |
+| cluster | string | Hub cluster name. |
+
+**Response:** `200` — an array of profile names, or `null` when none is provisioned. `500` if
+the profiles cannot be listed.
+
+```json
+["default"]
+```
 
 ---
 
@@ -268,7 +325,7 @@ List all imported clusters for an owner.
 
 List clusters for an owner (each with a resolved provider).
 
-**Auth:** token.
+**Auth:** token + `viewer:org_mgmt` (organization viewer).
 
 **Path parameters:**
 
@@ -337,7 +394,7 @@ List clusters for an owner (each with a resolved provider).
 
 Check whether the cluster is imported for the given owner.
 
-**Auth:** token.
+**Auth:** token + `viewer:org_mgmt` (organization viewer).
 
 **Path parameters:**
 
@@ -379,12 +436,12 @@ Get the current status of a cluster.
 
 ## Lifecycle & reconciliation
 
-### GET /clustersv2/{owner}/{cluster}/reconcile
+### POST /clustersv2/{owner}/{cluster}/reconcile
 
 Reconcile Helm releases for the specified features. Adds reconcile annotations to the
 `HelmRelease` objects of the features passed in the `features` query parameter.
 
-**Auth:** token.
+**Auth:** token + `reconcile:helm-release` (cluster editor).
 
 **Path parameters:**
 
@@ -397,10 +454,19 @@ Reconcile Helm releases for the specified features. Adds reconcile annotations t
 
 | Name | Type | Required | Description |
 |---|---|---|---|
-| features | string | No | Comma-separated list of feature names to reconcile. |
+| features | string | Yes | Comma-separated list of feature names to reconcile. |
 
 **Response:** `200` when reconcile is triggered. `400` if a feature or its `HelmRelease`
 is not found.
+
+---
+
+### GET /clustersv2/{owner}/{cluster}/reconcile
+
+> **Deprecated.** Use [`POST /clustersv2/{owner}/{cluster}/reconcile`](#post-clustersv2ownerclusterreconcile)
+> instead. This `GET` changes state and is kept for one release. It behaves the same, and its
+> response carries the headers `Deprecation: true` and
+> `Warning: 299 - "GET is deprecated for this route, as it changes state; use POST"`.
 
 > **Verified:** `GET` returned `500` against `appscode/ace` on 2026-07-14 when called
 > with no `features` argument — the handler requires valid feature names to resolve
@@ -412,7 +478,7 @@ is not found.
 
 Check whether a cluster already exists / is importable.
 
-**Auth:** token.
+**Auth:** token + `import_cluster:cluster_mgmt`.
 
 **Path parameters:**
 
@@ -452,7 +518,7 @@ invalid body.
 
 Validate cluster import options.
 
-**Auth:** token.
+**Auth:** token + `import_cluster:cluster_mgmt`.
 
 **Path parameters:**
 
@@ -485,7 +551,18 @@ Validate cluster import options.
 |---|---|---|---|
 | basicInfo | object (`BasicInfo`) | No | Cluster basic info. |
 | provider | object (`ProviderOptions`) | No | Provider details. |
-| components | object (`ComponentOptions`) | No | Components to install: `fluxCD` (bool), `featureSets` (array of `{name, features[]}`), `allFeatures` (bool), `clusterProfile` (string), `monitoringClusterName` (string), `spokeComponent` (bool). |
+| components | object (`ComponentOptions`) | No | Components to install: `fluxCD` (bool), `argoCD` (object, see below), `featureSets` (array of `{name, features[]}`), `allFeatures` (bool), `clusterProfile` (string), `monitoringClusterName` (string), `spokeComponent` (bool). |
+| offlineLicense | string | No | Raw PEM-encoded license for the cluster, for offline installations that cannot reach the license server. |
+| configSyncerLicense | string | No | Raw PEM-encoded config-syncer license for the cluster. `offlineLicense` does not cover config-syncer. |
+
+`components.argoCD` selects the Argo CD GitOps setup of the cluster:
+
+| Field | Type | Description |
+|---|---|---|
+| enabled | boolean | Whether to use Argo CD. |
+| principalClusterName | string | Central Argo CD cluster to join. Candidates come from [`GET /clustersv2/{owner}/argocd-clusters`](#get-clustersv2ownerargocd-clusters). |
+| managedArgo | object | Use an existing Argo CD: `existingKubeconfig` (string), `argoCDClusterName` (string, the name this cluster is registered under in that Argo CD), `namespace` (string). |
+| inClusterArgo | object | Run Argo CD in this cluster: `deployPrincipal` (bool, make it a principal that other clusters can join), `principalServiceType` (string). |
 
 **Response:** `200` — a `ValidationResponse`:
 
@@ -516,7 +593,7 @@ Validate cluster import options.
 
 Import a cluster.
 
-**Auth:** token.
+**Auth:** token + `import_cluster:cluster_mgmt`.
 
 **Path parameters:**
 
@@ -535,7 +612,7 @@ Import a cluster.
 
 Connect (or re-connect) to an already-imported cluster.
 
-**Auth:** token.
+**Auth:** token + `connect:cluster` (cluster editor).
 
 **Path parameters:**
 
@@ -575,7 +652,7 @@ existing user auth on a non-reconnect), `422` for an invalid body.
 
 Remove a cluster and its components.
 
-**Auth:** token.
+**Auth:** token + `remove:cluster` (cluster editor).
 
 **Path parameters:**
 
@@ -613,7 +690,7 @@ Remove a cluster and its components.
 
 Reconfigure a cluster's components.
 
-**Auth:** token.
+**Auth:** token + `reconfigure:cluster` (cluster editor).
 
 **Path parameters:**
 
@@ -638,6 +715,8 @@ Reconfigure a cluster's components.
 |---|---|---|---|
 | basicInfo | object (`BasicInfo`) | No | Cluster basic info. |
 | components | object (`ComponentOptions`) | No | Components to reconfigure. |
+| offlineLicense | string | No | Raw PEM-encoded license for the cluster, for offline installations. |
+| configSyncerLicense | string | No | Raw PEM-encoded config-syncer license for the cluster. |
 
 **Response:** `200` — the internal cluster info record (modeled as a generic Kubernetes
 object). `422` for an invalid body.
@@ -648,7 +727,7 @@ object). `422` for an invalid body.
 
 Convert a feature to be UI-managed.
 
-**Auth:** token.
+**Auth:** token + `convert:feature` (cluster editor).
 
 **Path parameters:**
 
@@ -669,7 +748,7 @@ already UI-managed.
 
 List cluster version update operations.
 
-**Auth:** token.
+**Auth:** token. Requires the **editor** relation on the cluster.
 
 **Path parameters:**
 
@@ -689,7 +768,7 @@ list object).
 
 List upgradeable Kubernetes versions for a cluster.
 
-**Auth:** token.
+**Auth:** token. Requires the **editor** relation on the cluster.
 
 **Path parameters:**
 
@@ -710,11 +789,12 @@ List upgradeable Kubernetes versions for a cluster.
 
 ---
 
-### GET /clustersv2/{owner}/{cluster}/update-version/{version}
+### POST /clustersv2/{owner}/{cluster}/update-version/{version}
 
-Upgrade a CAPI cluster to a target Kubernetes version.
+Upgrade a CAPI cluster to a target Kubernetes version. Only EKS and AKS clusters are
+supported.
 
-**Auth:** token.
+**Auth:** token. Requires the **editor** relation on the cluster.
 
 **Path parameters:**
 
@@ -724,10 +804,26 @@ Upgrade a CAPI cluster to a target Kubernetes version.
 | cluster | string | Cluster name. |
 | version | string | Target Kubernetes version. |
 
-**Response:** `200` when the upgrade task is submitted.
+**Query parameters:**
 
-> **Note:** although this is an HTTP `GET`, it triggers a state change (a CAPI cluster
-> upgrade). It was **not** exercised against the live platform.
+| Name | Type | Required | Description |
+|---|---|---|---|
+| response-id | string | No | Optional response identifier for progress notifications. |
+| notify | boolean | No | Whether to send progress notifications (defaults to `true`). |
+
+**Request body:** none.
+
+**Response:** `200` when the upgrade task is submitted (no body). `500` for a cluster of any
+other provider.
+
+---
+
+### GET /clustersv2/{owner}/{cluster}/update-version/{version}
+
+> **Deprecated.** Use [`POST /clustersv2/{owner}/{cluster}/update-version/{version}`](#post-clustersv2ownerclusterupdate-versionversion)
+> instead. This `GET` changes state and is kept for one release. It behaves the same, and its
+> response carries the headers `Deprecation: true` and
+> `Warning: 299 - "GET is deprecated for this route, as it changes state; use POST"`.
 
 ---
 
@@ -737,7 +833,7 @@ Upgrade a CAPI cluster to a target Kubernetes version.
 
 List gateway configurations.
 
-**Auth:** token.
+**Auth:** token + `view:gateway-config` (cluster viewer).
 
 **Path parameters:**
 
@@ -782,7 +878,7 @@ List gateway configurations.
 
 Update all non-`ace` gateway configurations to the ace chart version.
 
-**Auth:** token.
+**Auth:** token + `update:gateway-config` (cluster editor).
 
 **Path parameters:**
 
@@ -801,7 +897,7 @@ Update all non-`ace` gateway configurations to the ace chart version.
 
 Update a single gateway configuration to the ace chart version.
 
-**Auth:** token.
+**Auth:** token + `update:gateway-config` (cluster editor).
 
 **Path parameters:**
 
@@ -825,7 +921,7 @@ cannot be updated this way).
 
 Create a virtual cluster on a host cluster.
 
-**Auth:** token.
+**Auth:** token + `create_cluster:cluster_mgmt`.
 
 **Path parameters:**
 
@@ -865,7 +961,7 @@ Create a virtual cluster on a host cluster.
 
 Import a virtual cluster from a host cluster.
 
-**Auth:** token.
+**Auth:** token + `import_cluster:cluster_mgmt`.
 
 **Path parameters:**
 

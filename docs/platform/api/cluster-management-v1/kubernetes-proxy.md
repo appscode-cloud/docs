@@ -51,6 +51,30 @@ curl -H "Authorization: token $AKP_TOKEN" \
   https://<akp-host>/api/v1/clusters/appscode/ace/proxy/apps/v1/namespaces/kube-system/deployments/
 ```
 
+### Paging through lists
+
+The cluster-scoped and namespaced list endpoints accept the Kubernetes paging options as
+query parameters:
+
+| Name | Type | Required | Description |
+|---|---|---|---|
+| `limit` | integer | No | Maximum number of objects to return. |
+| `continue` | string | No | Token from the previous page's `metadata.continue`. |
+
+To read the next page, repeat the request with the same parameters and add the `continue`
+token. The last page has no `metadata.continue`.
+
+- Without `limit`, the list is sorted, newest first for most resources. With `limit`, the
+  page is not sorted: objects keep the order of the Kubernetes API server.
+- `metadata.continue` and `metadata.remainingItemCount` are also returned when you use
+  `filter` or `convertToTable`. Kubernetes can leave out `remainingItemCount`, for example
+  when the request has a selector.
+
+```
+curl -H "Authorization: token $AKP_TOKEN" \
+  "https://<akp-host>/api/v1/clusters/appscode/ace/proxy/core/v1/namespaces/kube-system/pods/?limit=50&continue=<token>"
+```
+
 ---
 
 ## Cluster-scoped resources
@@ -66,11 +90,11 @@ Create a cluster-scoped Kubernetes object of the given GVR.
 ### GET /clusters/{owner}/{cluster}/proxy/{group}/{version}/{resource}/
 
 List cluster-scoped resources of the given GVR. Supports label/field selectors,
-`filter`, and `convertToTable`.
+`filter`, `convertToTable`, and [paging](#paging-through-lists).
 
 - **Auth:** token.
 - **Response:** `200` with a Kubernetes list (or a `Table`); `304` when the ETag
-  matches.
+  matches; `400` when a list option is invalid (for example, a non-numeric `limit`).
 
 ```json
 {
@@ -165,12 +189,12 @@ Create a namespaced resource of the given GVR.
 
 ### GET /clusters/{owner}/{cluster}/proxy/{group}/{version}/namespaces/{namespace}/{resource}/
 
-List namespaced resources. Supports label/field selectors, `filter`, and
-`convertToTable`.
+List namespaced resources. Supports label/field selectors, `filter`,
+`convertToTable`, and [paging](#paging-through-lists).
 
 - **Auth:** token.
 - **Response:** `200` with a Kubernetes list (or a `Table`); `304` when the ETag
-  matches.
+  matches; `400` when a list option is invalid (for example, a non-numeric `limit`).
 
 ```json
 {

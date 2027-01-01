@@ -296,6 +296,10 @@ Public sign-in with username and password.
 
 - **Auth:** Public. On success, session/CSRF/NATS cookies are set. Accounts enrolled
   in 2FA **cannot** sign in through this endpoint (returns `405`).
+- **CSRF:** a request with an `Origin` or `Sec-Fetch-Site` header, as browsers send,
+  must carry the CSRF token from the `_csrf` cookie in the `X-Csrf-Token` header, and
+  its `Origin`, if set, must be the platform's own host. Clients that send neither
+  header, such as `curl` or a CLI, need no CSRF token.
 
 **Request body:** `SignInParams`.
 
@@ -313,9 +317,10 @@ Public sign-in with username and password.
 | `password` | string | yes | Account password. |
 | `remember` | boolean | no | Persist the session across browser restarts. |
 
-**Response:** `200 OK` with no body (session cookies set). Other statuses: `404` user
-does not exist, `405` login prohibited / user inactive / 2FA enabled, `409` email
-already in use, `422` validation error.
+**Response:** `200 OK` with no body (session cookies set). Other statuses: `400`
+missing or invalid CSRF token, `403` cross-site `Origin`,
+`404` user does not exist, `405` login prohibited / user inactive / 2FA enabled,
+`409` email already in use, `422` validation error.
 
 ---
 

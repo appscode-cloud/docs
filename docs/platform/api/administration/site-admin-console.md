@@ -252,7 +252,7 @@ List all organizations.
 
 List orphaned organizations (organizations with no remaining owner).
 
-- **Auth:** token + `?org=` + membership.
+- **Auth:** token + `?org=` + membership + `view_orgs:site_admin`.
 - **Response:** `200` — an array of `Organization` objects.
 
 > **Verified:** returned `400` ("invalid org id") against `appscode` on 2026-07-14 — the handler rejected the request context on this deployment; the route is reachable and authorized.
@@ -278,7 +278,7 @@ Delete an orphaned organization.
 
 List all clusters known to the platform.
 
-- **Auth:** token + `?org=` + membership.
+- **Auth:** token + `?org=` + membership + `view_users_clusters:site_admin`.
 - **Response:** `200` — an array of raw cluster records (`models.ClusterInfo`).
 
 > **Verified:** `GET` returned `200` against `appscode` on 2026-07-14.

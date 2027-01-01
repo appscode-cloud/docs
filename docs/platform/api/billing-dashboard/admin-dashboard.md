@@ -152,10 +152,13 @@ Lists clusters that reported for the given user within the `limit` window.
     "clusterID": "<cluster-uid>",
     "firstReceivedAt": 1700000000,
     "lastReceivedAt": 1718000000,
-    "noOfAssociatedContracts": 2
+    "noOfAssociatedContracts": 2,
+    "licenseProxyVersion": "<version>"
   }
 ]
 ```
+
+`licenseProxyVersion` is the license-proxyserver version on the latest license, omitted when unknown.
 
 > **Verified:** returned `404` against `appscode` — billing not enabled.
 

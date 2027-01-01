@@ -20,9 +20,9 @@ routes. All paths are served under the `/api/v1` prefix.
 - **Site admin console** (`/api/v1/accounts/admin/*`) — the endpoints powering the
   KubeDB Platform site-administration UI: usage analytics, users, organizations, clusters, and
   authentication-source management.
-- **Site settings** (`/allowed-domains`, `/disable-registration`, `/branding`) — a
-  small set of global settings whose read endpoints are **public** and whose write
-  endpoints require site-admin (or org-admin, for branding) authorization.
+- **Site settings** (`/allowed-domains`, `/disable-registration`,
+  `/disable-org-creation`, `/branding`) — a small set of global settings whose read
+  endpoints are **public** and whose write endpoints require site-admin (or org-admin, for branding) authorization.
 
 Almost every write endpoint (and every admin read endpoint) requires **org context**,
 supplied via the `?org=<slug>` query parameter, plus a relationship-based
@@ -77,6 +77,8 @@ Two admin surfaces: the legacy `/admin` group (administrative-org admins) and `/
 | POST/PATCH | `/allowed-domains` | Site admin authz | Add / remove a whitelisted domain |
 | GET | `/disable-registration` | Public | Get registration enabled/disabled status |
 | POST | `/disable-registration` | Site admin authz | Enable/disable new user registration |
+| GET | `/disable-org-creation` | Public | Get whether regular users may create organizations |
+| POST | `/disable-org-creation` | Site admin authz | Enable/disable organization creation by regular users |
 | GET | `/branding` | Public | Get branding (logo, app name, colors) |
 | POST | `/branding` | Org + authzCheck(edit_branding_options) | Update branding |
 
@@ -84,4 +86,4 @@ Two admin surfaces: the legacy `/admin` group (administrative-org admins) and `/
 
 - [Administrative-Org Admin](../admin-org) — `/api/v1/admin/*`: manage users and their organizations.
 - [Site Admin Console](../site-admin-console) — `/api/v1/accounts/admin/*`: dashboard, users, orgs, clusters, auth sources.
-- [Site Settings](../site-settings) — `/allowed-domains`, `/disable-registration`, `/branding`.
+- [Site Settings](../site-settings) — `/allowed-domains`, `/disable-registration`, `/disable-org-creation`, `/branding`.

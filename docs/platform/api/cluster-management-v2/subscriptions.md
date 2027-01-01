@@ -167,10 +167,10 @@ Remove the resource-level inbox subscription.
 
 ## Inbox agent token
 
-### GET /agent/{clusterName}/{clusterID}/token
+### POST /agent/{clusterName}/{clusterID}/token
 
 Get an inbox agent JWT token for a cluster. The cluster's inbox agent uses this token
-(and CA bundle) to authenticate when delivering notifications.
+to authenticate when delivering notifications.
 
 **Auth:** token.
 
@@ -184,16 +184,24 @@ Get an inbox agent JWT token for a cluster. The cluster's inbox agent uses this 
 | clusterName | string | Cluster name. |
 | clusterID | string | Cluster UID. |
 
-**Response:** `200` — an `InboxTokenRequestResponse`:
+**Request body:** none.
+
+**Response:** `200` — an `InboxTokenRequestResponse`. `404` if the caller (or the caller's
+organization) has not imported the cluster.
 
 ```json
 {
-  "agentJwtToken": "<jwt>",
-  "caBundle": "<base64-ca>"
+  "agentJwtToken": "<jwt>"
 }
 ```
 
 | Field | Type | Description |
 |---|---|---|
 | agentJwtToken | string | JWT the inbox agent uses to authenticate. Treat as a secret. |
-| caBundle | string | Base64-encoded CA bundle for verifying the endpoint. |
+
+### GET /agent/{clusterName}/{clusterID}/token
+
+> **Deprecated.** Use [`POST /agent/{clusterName}/{clusterID}/token`](#post-agentclusternameclusteridtoken)
+> instead. This `GET` changes state and is kept for one release. It behaves the same, and its
+> response carries the headers `Deprecation: true` and
+> `Warning: 299 - "GET is deprecated for this route, as it changes state; use POST"`.

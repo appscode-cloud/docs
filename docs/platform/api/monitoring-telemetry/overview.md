@@ -26,12 +26,13 @@ KubeDB Platform. It has two surfaces:
   enforce per-tenant access to Prometheus data.
 
 > **Auth.** Every route in this group requires a valid bearer token
-> (`Authorization: token <t>`, or the `?token=` / `?access_token=` query forms) and
-> org-admin context: the caller must be an **admin of the `{owner}` organization** (or,
-> for the Trickster routes, a member/owner of the org that owns the referenced cluster).
+> (`Authorization: token <t>`, or the `?token=` / `?access_token=` query forms). Telemetry
+> routes also require membership of the `{owner}` organization (or being `{owner}`), or use the
+> caller's own credentials for the cluster. Trickster routes require the referenced cluster to
+> belong to the caller's account; the auth hook also accepts members of the owning organization.
 > These routes are registered in all deployment modes.
 
-## Telemetry stack (`/api/v1/telemetry/:owner`, Token + org admin)
+## Telemetry stack (`/api/v1/telemetry/:owner`, Token)
 
 | Method | Path | Description |
 |--------|------|-------------|
@@ -39,9 +40,14 @@ KubeDB Platform. It has two surfaces:
 | POST | `/:cluster/stack` | Install the telemetry (OTel) stack on a cluster |
 | GET | `/:cluster/values/appscode-otel-stack` | Helm values of the OTel stack |
 | GET | `/:cluster/stack/host` | Telemetry stack endpoint |
+| GET | `/:cluster/stack/victoria-metrics` | Whether the stack uses VictoriaMetrics for metrics |
+| GET | `/:cluster/stack/metrics-retentions` | Thanos metrics retentions a tenant can pick |
+| GET | `/:cluster/stack/logs-retentions` | VictoriaLogs retentions a tenant can pick |
+| GET | `/:cluster/centralized-monitoring` | Centralized monitoring status |
+| POST | `/:cluster/centralized-monitoring` | Enable centralized monitoring on the hub cluster |
 | GET | `/:cluster/tenants/ownerlist` | Tenant owners served by this monitoring cluster |
 
-## Trickster / Prometheus auth proxy (`/api/v1/trickster`, Token + org admin)
+## Trickster / Prometheus auth proxy (`/api/v1/trickster`, Token)
 
 | Method | Path | Description |
 |--------|------|-------------|
@@ -53,7 +59,8 @@ KubeDB Platform. It has two surfaces:
 
 - [Telemetry Stack](../telemetry-stack) — list monitoring
   clusters, install the telemetry stack, fetch `appscode-otel-stack` Helm values, get the
-  stack host, and list tenant owners.
+  stack host, metrics backend and retention options, enable centralized monitoring, and list
+  tenant owners.
 - [Trickster Auth Proxy](../trickster) — register/unregister
   Prometheus backends for Grafana and Perses datasources, and the `prom-authproxy`
   ownership check.

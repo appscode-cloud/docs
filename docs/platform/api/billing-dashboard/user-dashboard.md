@@ -56,12 +56,18 @@ the query.
   {
     "username": "appscode",
     "clusterID": "<cluster-uid>",
+    "clusterName": "prod-east",
     "firstReceivedAt": 1700000000,
     "lastReceivedAt": 1718000000,
-    "noOfAssociatedContracts": 2
+    "noOfAssociatedContracts": 2,
+    "licenseProxyVersion": "<version>"
   }
 ]
 ```
+
+`licenseProxyVersion` is the license-proxyserver version on the latest license, omitted when unknown.
+
+`clusterName` is omitted when no name is known for the cluster.
 
 ```
 curl -H "Authorization: token $AKP_TOKEN" \

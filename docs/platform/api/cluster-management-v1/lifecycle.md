@@ -116,12 +116,8 @@ than deleting synchronously.
 { "id": "task-1a2b3c", "subject": "tasks.cluster.delete" }
 ```
 
-### POST /clusters/{owner}/{cluster}/remove
-
-Remove a cluster's registration from the KubeDB Platform (does not delete the underlying cluster).
-
-- **Auth:** token.
-- **Response:** `200` with an empty body.
+To remove a cluster's registration from the KubeDB Platform, use
+[`POST /clustersv2/{owner}/{cluster}/remove`](../../cluster-management-v2/clusters/#post-clustersv2ownerclusterremove).
 
 ---
 

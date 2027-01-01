@@ -41,7 +41,6 @@ All routes require Token; cluster routes resolve credentials and build a Kuberne
 | GET | `/` | Get cluster details |
 | PUT | `/` | Update cluster (import options) |
 | DELETE | `/` | Delete cluster (returns deletion command) |
-| POST | `/remove` | Remove cluster registration |
 | GET | `/client-config` | Get client kubeconfig |
 | GET | `/available-types` | Discover available resource types |
 | GET | `/db-status`, `/db-bundle` | Database status / bundle |
@@ -52,6 +51,9 @@ All routes require Token; cluster routes resolve credentials and build a Kuberne
 | POST | `/resources` | Create an arbitrary resource |
 | POST/DELETE | `/deploy/:id` | Install / uninstall a product order |
 | GET | `/resource-history` | Resource history (from NATS) |
+
+To remove a cluster's registration, use
+[`POST /clustersv2/{owner}/{cluster}/remove`](../../cluster-management-v2/clusters/#post-clustersv2ownerclusterremove).
 
 ## Kubernetes API proxy (`/proxy`)
 
