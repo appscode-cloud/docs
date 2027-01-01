@@ -48,7 +48,7 @@ Once 2FA is active, you can manage emergency access and hardware keys.
 - **Password and linked accounts:** The Security page shows a notice instead of the forms. Follow its **Open Casdoor** link, if shown, to change them in Casdoor.
 - **Two-factor authentication:** Set it up on the Security page. You can use an authenticator app, email codes or SMS codes, and choose the default when more than one is enabled.
 - **Recovery code:** This replaces the scratch token. Save it when it is shown during setup. It cannot be regenerated from this page; to get a new one, disable 2FA and set it up again.
-- **Security keys:** Add and remove them on the Security page after you enable 2FA.
+- **Security keys:** Do not add one in `v2_only`. The Casdoor sign-in page cannot ask for the key, so the platform refuses the sign-in of an account that has one.
 
 If your organization's identity provider handles your second factor, set it up or change it there.
 
@@ -56,4 +56,5 @@ If your organization's identity provider handles your second factor, set it up o
 
 - Your authenticator app keeps working if it was migrated. If it was not, set up 2FA again.
 - Your old scratch token does not carry over. Set up 2FA again to get a recovery code.
-- Older FIDO U2F security keys do not carry over. Register the key again.
+- Security keys registered with WebAuthn carry over when the platform is served on a domain, and an account that has one cannot sign in through Casdoor. Remove your security keys before the migration.
+- Older FIDO U2F security keys do not carry over.

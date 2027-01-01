@@ -58,7 +58,7 @@ Key configurations embedded in the installer include:
 #### License Acquisition and Rotation
 
 - **Initial Acquisition:** Upon startup, the `license-proxyserver` contacts AppsCode.com, identifies its cluster (based on its configuration or a token provided during installation), and requests licenses for the products covered by any active online contracts associated with that cluster.
-- **Periodic Rotation:** Licenses issued in online mode have a finite, relatively short lifespan (e.g., the default is 7 days). If the contract is an `offline` contract, the license is valid until the contract ends instead. Before a license expires, the `license-proxyserver` automatically attempts to renew it by contacting the AppsCode backend. This ensures continuous legal operation of the products.
+- **Periodic Rotation:** Licenses issued in online mode have a finite, relatively short lifespan (e.g., the default is 3 days). If the contract is an `offline` contract, the license is valid until the contract ends instead. Before a license expires, the `license-proxyserver` automatically attempts to renew it by contacting the AppsCode backend. This ensures continuous legal operation of the products.
 
 **Benefits:**
 - **Up-to-date Compliance:** Ensures the cluster is always checked against the latest contract status. If a contract is terminated or expires, new licenses will not be issued, maintaining compliance.

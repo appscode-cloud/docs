@@ -336,7 +336,7 @@ In `v2_only`, accounts and passwords are stored differently, so a few things cha
 
 | Area | Behavior in `v2_only` |
 |------|-----------------------|
-| Create user | `must_change_password` is ignored. Grafana, Perses and NATS accounts are not created for the user. |
+| Create user | `must_change_password` is ignored. Grafana and Perses accounts are not created for the user. The NATS account is created at the user's first sign-in, not with the user. |
 | Sync profile | `keep_email_private` is ignored. Changing the username (`name`) is refused with `405`. |
 | Sign-in status codes | `404` for any refused sign-in, `405` if the user has 2FA enabled, `429` after too many attempts. |
 | `remember` | Only makes the session cookie last longer. |
