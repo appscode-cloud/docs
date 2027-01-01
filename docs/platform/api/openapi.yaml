@@ -10189,6 +10189,18 @@ paths:
         description: Target Kubernetes version.
         schema:
           type: string
+      - name: response-id
+        in: query
+        required: false
+        description: Optional response identifier for progress notifications.
+        schema:
+          type: string
+      - name: notify
+        in: query
+        required: false
+        description: Whether to send progress notifications (defaults to true).
+        schema:
+          type: boolean
       responses:
         '200':
           description: Upgrade task submitted.
@@ -12607,7 +12619,7 @@ paths:
       - Token: []
       - AccessToken: []
       parameters:
-      - $ref: '#/components/parameters/orgnameQuery'
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       responses:
         '200':
           description: The list of client organizations.
@@ -12635,7 +12647,7 @@ paths:
       - Token: []
       - AccessToken: []
       parameters:
-      - $ref: '#/components/parameters/orgnameQuery'
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       - name: id
         in: path
         required: true
@@ -12671,7 +12683,7 @@ paths:
       - Token: []
       - AccessToken: []
       parameters:
-      - $ref: '#/components/parameters/orgnameQuery'
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       requestBody:
         required: true
         content:
@@ -12714,7 +12726,7 @@ paths:
       - Token: []
       - AccessToken: []
       parameters:
-      - $ref: '#/components/parameters/orgnameQuery'
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       - $ref: '#/components/parameters/orgnameParam'
       requestBody:
         required: true
@@ -12752,7 +12764,7 @@ paths:
       - Token: []
       - AccessToken: []
       parameters:
-      - $ref: '#/components/parameters/orgnameQuery'
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       - $ref: '#/components/parameters/orgnameParam'
       requestBody:
         required: true
@@ -12784,7 +12796,7 @@ paths:
       - Token: []
       - AccessToken: []
       parameters:
-      - $ref: '#/components/parameters/orgnameQuery'
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       - $ref: '#/components/parameters/orgnameParam'
       - name: cluster
         in: path
@@ -12818,7 +12830,7 @@ paths:
       - Token: []
       - AccessToken: []
       parameters:
-      - $ref: '#/components/parameters/orgnameQuery'
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       - $ref: '#/components/parameters/orgnameParam'
       responses:
         '200':
@@ -12847,7 +12859,7 @@ paths:
       - Token: []
       - AccessToken: []
       parameters:
-      - $ref: '#/components/parameters/orgnameQuery'
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       - name: id
         in: path
         required: true
@@ -15426,7 +15438,7 @@ paths:
       - Token: []
       - AccessToken: []
       parameters:
-      - $ref: '#/components/parameters/OwnerQueryParam'
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       - name: id
         in: path
         required: true
@@ -15447,6 +15459,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/License'
+        '400':
+          description: Missing `org` query parameter or invalid contract ID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
         '401':
           description: Unauthorized
         '403':
@@ -20612,6 +20630,13 @@ components:
       required: false
       description: Organization slug providing org context, resolved from the `?org=` query parameter
         (used by admin/authorization endpoints).
+      schema:
+        type: string
+    orgnameQueryRequired:
+      name: org
+      in: query
+      required: true
+      description: Organization slug the permission is checked against.
       schema:
         type: string
     OwnerQueryParam:

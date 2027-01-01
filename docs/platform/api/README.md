@@ -72,7 +72,7 @@ Authorization: token <YOUR_TOKEN>
 ```
 
 `Authorization: Bearer <YOUR_TOKEN>` also works. The `token` and `access_token` query parameters are
-deprecated: a token in the URL can end up in logs. Token-management endpoints require HTTP Basic auth, with an
+deprecated: a token in the URL can end up in logs. `/users/{username}/tokens` requires HTTP Basic auth, with an
 OTP if 2FA is on. The web console uses a session cookie (`i_like_ace` by default), which is accepted only with a
 valid CSRF token, so use a token in API clients.
 
@@ -82,7 +82,7 @@ The server supports several authentication mechanisms:
 |---|---|---|
 | Session cookie | Web console | Cookie-based sign-in; CSRF-protected |
 | Personal access token / Bearer token | API clients, CLI | `Authorization: token <t>` or `Authorization: Bearer <t>`; `?token=` and `?access_token=` are deprecated |
-| Basic auth | Token management endpoints | With an OTP if 2FA is on |
+| Basic auth | `/users/{username}/tokens` | With an OTP if 2FA is on |
 | OAuth2 / OIDC | SSO; the KubeDB Platform API Server is both provider and consumer | `/accounts/login/oauth/*`, `/accounts/.well-known/openid-configuration` |
 | LDAP | Enterprise sign-in sources | Configured by site admins |
 | 2FA / WebAuthn | User accounts | TOTP, scratch tokens, security keys |

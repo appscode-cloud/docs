@@ -87,8 +87,8 @@ Sign out the authenticated user (clears session and auth cookies).
 Same as `POST /user/signout`.
 
 > **Deprecated:** this `GET` changes state, so use `POST /user/signout` instead.
-> Responses carry a `Deprecation: true` header and a `Warning: 299` header, and the
-> `GET` will be removed in a later release.
+> Responses carry a `Deprecation: true` header and, except in `v2_only`, a `Warning: 299`
+> header. The `GET` will be removed in a later release.
 
 - **Auth:** Token.
 
