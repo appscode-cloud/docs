@@ -126,7 +126,7 @@ An installer that moves to dual now runs Casdoor. Before you upgrade, prepare th
 
 ### Signing in after the move to dual
 
-In dual, sign in on the platform's own page:
+In dual, sign in on the platform's own page. If you set a **Console Hostname**, use it in place of the platform host:
 
 ```
 https://<your platform host>/accounts/user/login
