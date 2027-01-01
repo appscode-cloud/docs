@@ -83,10 +83,10 @@ on the API version:
 | `Authorization: token <YOUR_TOKEN>` | Yes | No |
 | `token` or `access_token` query parameter | Deprecated | No |
 | HTTP Basic with an account password | Yes, with an OTP if 2FA is on | No |
-| Session cookie (`i_like_ace`) | Only with a valid CSRF token | No |
+| Session cookie (`i_like_ace` by default) | Only with a valid CSRF token | No |
 
 Prefer the `Authorization` header in v1 too: a token in the URL can end up in logs. The v1 token-management
-endpoints require HTTP Basic auth. See [v2 authentication](../api/v2/overview/#authentication) for the
+endpoints require HTTP Basic auth. In `v2_only`, the remaining v1 routes do not accept HTTP Basic. See [v2 authentication](../api/v2/overview/#authentication) for the
 v2 token types.
 
 The server supports several authentication mechanisms:

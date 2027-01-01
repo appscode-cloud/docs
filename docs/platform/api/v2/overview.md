@@ -26,7 +26,32 @@ The v2 REST API is **off by default**. It is served when both of these are true:
 - The server runs in the `dual` or `v2_only` identity mode. The server defaults to `v1_only`, but new
   self-hosted installers set `v2_only` starting with `v2026.11.15`.
 
-Otherwise, v2 REST paths return `404`. Contact AppsCode support to have it enabled on your installation.
+Otherwise, v2 REST paths return `404`.
+
+Set the identity mode with `global.akp.mode` in the values of the `ace` chart. In the `values.yaml` of the
+`akp-installer` or `ace-installer` chart, that is:
+
+```yaml
+helm:
+  releases:
+    ace:
+      values:
+        global:
+          akp:
+            mode: v2_only   # or dual
+```
+
+Both modes also need Casdoor and the Gateway, so choose the mode in the installer, which fills in the
+related values.
+
+The mode alone does not turn on the REST API. That is a separate setting in the server's `app.ini`:
+
+```ini
+[rest]
+ENABLED = true
+```
+
+As of `v2026.11.15`, the `ace` chart has no value for this setting.
 
 An operation can also depend on your permissions and on the type of deployment.
 
@@ -44,14 +69,18 @@ Authorization: Bearer <YOUR_TOKEN>
 | Robot token (`akp_bot_...`) | Machine access for an organization |
 | Existing 40-character hexadecimal token | Tokens issued for the v1 API |
 
-Clients that only support HTTP Basic can send the token as the user name or the password.
+A scoped token is refused with `403` on operations that its scope cannot name, such as its owner's personal
+settings, credentials, and tokens.
+
+In the `dual` identity mode, clients that only support HTTP Basic can send a 40-character hexadecimal token as
+the user name or the password. In `v2_only`, HTTP Basic is not accepted.
 
 These do **not** authenticate a v2 REST request, and return `401`:
 
 - Session cookies
 - Tokens in the URL (`?token=` or `?access_token=`)
 - HTTP Basic with an account password
-- OAuth2 JWT access tokens
+- OAuth2 JWT access tokens, in the `v2_only` identity mode
 - The v1 `Authorization: token <YOUR_TOKEN>` form
 
 A token is required even for operations whose reference description says that no sign-in is needed.
@@ -65,8 +94,9 @@ requests (CORS) are not enabled.
 - 64-bit integers are JSON strings (`"12"`), enums are names (`"TEAM_TYPE_BASIC"`), and timestamps are
   RFC 3339.
 - An unknown JSON field or query parameter is rejected with `400`.
-- A request body can be up to 1 MiB by default.
-- Every response carries an `X-Request-Id` header. You can send your own, up to 64 characters from
+- A request body can be up to 1 MiB by default. A larger body is refused with `429`.
+- Responses carry an `X-Request-Id` header, except the `401` for a token in the URL and the `501` for an
+  operation that `v2_only` does not serve. You can send your own, up to 64 characters from
   `A-Z a-z 0-9 . _ -`. Quote it when you contact support.
 
 ### Success statuses
@@ -75,8 +105,8 @@ requests (CORS) are not enabled.
 |---|---|
 | `200` | Success, unless the operation states another status |
 | `201` | The resource was created |
-| `202` | The work was accepted and continues in the background. The response identifies the operation to poll |
-| `204` | Success with no response body, used by deletes that have nothing to return |
+| `202` | The work was accepted and continues in the background. Most of these responses identify the operation |
+| `204` | Success with no response body, used by most deletes and a few other changes |
 
 The reference gives the status of each operation.
 
@@ -94,7 +124,7 @@ because some shells treat the colon as a modifier.
 
 ## Errors
 
-Errors are JSON in the `google.rpc.Status` format, with a matching HTTP status:
+Errors are JSON in the `google.rpc.Status` format, with a matching HTTP status. Most carry these `details`:
 
 ```json
 {
@@ -116,18 +146,20 @@ Use the HTTP status and `reason` in your code, not the text of `message`. `code`
 | `401` | Missing, invalid, or unsupported credential |
 | `403` | The caller or the token does not have the permission |
 | `404` | Not found, or the v2 REST API is not enabled |
+| `405` | The path exists, but not with this HTTP method |
 | `409` | The resource already exists, or the request conflicts with another change |
-| `429` | Rate limit exceeded. See the `Retry-After` header |
+| `429` | Rate limit exceeded: see the `Retry-After` header. Also a request body over the size limit |
 | `500` | Internal error |
 | `501` | Not available on this server or in this identity mode |
 | `503` | Temporarily unavailable. Retry later |
 
 ## Pagination
 
-Most lists return all their items in one response. Three database lists are paged: databases, the operations
-of a database, and its backup sessions. They take these query parameters:
+Most lists return all their items in one response. Two database lists are paged: databases, and the backup
+sessions of a database. They take these query parameters:
 
-- `pageSize`: the number of items to return.
+- `pageSize`: the number of items to return. Without it, the database list returns every database, and the
+  backup session list returns 50 sessions. Backup sessions are limited to 200 a page.
 - `pageToken`: the number of items to skip. Leave it out for the first page.
 
 The response has a `pagination` object with `total`, `count`, and `pageSize`. There is no next-page token in
@@ -212,6 +244,10 @@ operations are not included yet.
 The last column says whether the operations are served in the `v2_only` identity mode. Those that are not
 return `501` there.
 
+`akp.dbaas.v2.DatabaseService` works on PostgreSQL databases, and only 10 of its 53 operations are implemented:
+list, get, create, delete, restart, resize, and upgrade a database, list and get its backup sessions, and delete
+its backup configuration. The others return `501` in every identity mode, or `403` to a scoped token.
+
 | Service | Covers | Operations | In `v2_only` |
 |---|---|---|---|
 | `akp.admin.v2.AuthSourceService` | Site sign-in sources (LDAP, OAuth2) | 6 | no |
@@ -242,7 +278,7 @@ return `501` there.
 | `akp.cluster.v2.VirtualClusterService` | Virtual clusters (vCluster) | 2 | yes |
 | `akp.contract.v2.AdminService` | Contracts of every account, for administrators | 18 | yes |
 | `akp.contract.v2.ContractService` | Contracts of an account and their clusters | 18 | yes |
-| `akp.dbaas.v2.DatabaseService` | Managed databases, operations, backups and migrations | 53 | yes |
+| `akp.dbaas.v2.DatabaseService` | Managed PostgreSQL databases and their backup sessions | 53 | 10 |
 | `akp.editor.v2.EditorService` | Render and apply resource editor charts | 9 | yes |
 | `akp.editor.v2.PackageService` | Charts, bundles and install orders | 9 | yes |
 | `akp.helm.v2.HelmConfigService` | How Helm stores releases on a cluster | 3 | yes |
@@ -287,8 +323,8 @@ return `501` there.
 - **Operations that issue or reveal secrets**: kubeconfigs, install commands that contain a token, access
   token and OAuth2 client secret creation, license issuance, database passwords, and stored cloud credentials.
 - **Browser sign-in and account security**: two-factor authentication, security keys, sessions,
-  password changes, account deletion, and adding an email address.
-- **Cluster agent operations**: calls that the platform's own agents make from a cluster.
+  password changes, and account deletion.
+- **Cluster agent operations**: calls that the platform's own agents make from a cluster, and NATS credentials.
 - **Pod log streaming**.
 
 ## v1 and v2
