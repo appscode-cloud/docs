@@ -36,7 +36,8 @@ source vars.sh
 INSTALLER=$(helm list -n kubeops -q | grep -E '^(ace|akp)-installer$')
 VERSION=$(helm list -n kubeops -f "^$INSTALLER\$" -o json | jq -r '.[0].chart' | sed "s/^$INSTALLER-//")
 CHARTS=$(kubectl get helmrepository bootstrap -n kubeops -o jsonpath='{.spec.url}' | sed "s|$OLD|$NEW|")
-echo "export INSTALLER=$INSTALLER VERSION=$VERSION CHARTS=$CHARTS" | tee -a vars.sh   # CHARTS must contain the new name
+echo "export INSTALLER=$INSTALLER VERSION=$VERSION CHARTS=$CHARTS" | tee -a vars.sh
+[[ $CHARTS == *"$NEW"* ]] || echo "STOP: CHARTS does not contain NEW. Check OLD and NEW, and remove the line from vars.sh."
 ```
 
 Then save the values and a backup:

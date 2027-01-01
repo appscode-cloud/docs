@@ -50,7 +50,7 @@ kubectl get pods -A --field-selector=status.phase!=Succeeded -o json | jq -r '.i
   | .spec | (.containers + (.initContainers // []))[] | "\($pod) \(.image // "")"' | grep -F "$OLD"
 ```
 
-Only the pull secrets should be listed, because they hold both names. Skip the checks for a value that did not change.
+Only the pull secrets should be listed, because they hold both names. Skip the checks for a value that did not change. **Do not continue while anything else is listed.** A running old image is usually a database that is not restarted yet.
 
 Then make Flux download every chart again:
 
@@ -68,6 +68,9 @@ downloads | jq -r --argjson b "$before" 'to_entries[] | select(.value == $b[.key
 Repeat the last line until it prints nothing. The registry log should then show no request for the old name or login.
 
 ## Remove the old name and login
+
+- **Only the password changed:** remove only the old login (first half of step 1), then do step 4. The name is still in use.
+- **Only the address changed:** keep the login, and remove only the old name.
 
 1. Remove the old login and then the old DNS name from the registry.
 2. Remove the old entry from `registries.yaml` on every node, one node at a time.

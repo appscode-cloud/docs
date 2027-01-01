@@ -21,9 +21,9 @@ On every node of every cluster, add both names with the new login. For K3s, in `
 ```yaml
 configs:
   old-registry.example.com:
-    auth: {username: new-user, password: new-password}
+    auth: {username: 'new-user', password: 'new-password'}
   new-registry.example.com:
-    auth: {username: new-user, password: new-password}
+    auth: {username: 'new-user', password: 'new-password'}
 ```
 
 Also update whatever sets up **new** nodes (node group templates, Cluster API, cloud-init, scripts).

@@ -12,7 +12,7 @@ section_menu_id: selfhost-setup
 
 # Registry with Your Own CA
 
-Save the CA the platform trusts now:
+With `KUBECONFIG` pointing to the hub, save the CA the platform trusts now:
 
 ```bash
 source vars.sh
@@ -20,7 +20,7 @@ source vars.sh
 grep -c 'BEGIN CERTIFICATE' registry-ca.crt   # 0 means the platform has no CA set: this page does not apply
 ```
 
-In `vars.sh`, set `export REG_FLAGS="--ca-file $PWD/registry-ca.crt"`.
+In `vars.sh`, set `export REG_FLAGS="--ca-file $PWD/registry-ca.crt"`, then run `source vars.sh`.
 
 ## New CA only
 
@@ -39,10 +39,10 @@ On every node of every cluster, copy `registry-ca.crt` to the CA path you use to
 ```yaml
 configs:
   old-registry.example.com:
-    auth: {username: new-user, password: new-password}
+    auth: {username: 'new-user', password: 'new-password'}
     tls: {ca_file: /etc/rancher/k3s/reg-ca.crt}
   new-registry.example.com:
-    auth: {username: new-user, password: new-password}
+    auth: {username: 'new-user', password: 'new-password'}
     tls: {ca_file: /etc/rancher/k3s/reg-ca.crt}
 ```
 
@@ -60,8 +60,16 @@ For other Kubernetes distributions, make the same change in the containerd regis
 
 Only for a new CA, and **before** you change the address:
 
-1. In `installer-values.yaml`, set `registry.certs."ca.crt"` to the content of `registry-ca.crt`. On the hub, run `source registry.sh; registry_upgrade`.
-2. Replace the CA on the hub, spoke and imported clusters. Spoke and imported clusters report an unknown resource type for the profile lines; that is expected.
+1. On **every** cluster, run the [chart check](../every-cluster/#check-the-charts). Continue only when it passes, because the next step downloads the installer from the new name.
+2. In `installer-values.yaml`, set `registry.certs."ca.crt"` to the content of `registry-ca.crt`. On the hub:
+
+   ```bash
+   source vars.sh; source registry.sh
+   registry_diff
+   ```
+
+   Only the CA may differ. If anything else does, **stop**. Otherwise run `registry_upgrade`.
+3. Replace the CA on the hub, spoke and imported clusters. Spoke and imported clusters report an unknown resource type for the profile lines; that is expected.
 
    ```bash
    source vars.sh; source registry.sh
@@ -72,7 +80,7 @@ Only for a new CA, and **before** you change the address:
    done
    ```
 
-3. On every imported cluster, update the CA secret of the chart repository:
+4. On every imported cluster, update the CA secret of the chart repository:
 
    ```bash
    cs=$(kubectl get helmrepository bootstrap -n kubeops -o jsonpath='{.spec.certSecretRef.name}')
@@ -80,6 +88,10 @@ Only for a new CA, and **before** you change the address:
      --dry-run=client -o yaml | kubectl apply -f -
    ```
 
-4. Wait until everything is ready.
+5. Wait until every release on every cluster is ready:
+
+   ```bash
+   kubectl get helmreleases,helmrepositories -A
+   ```
 
 Next: [Check charts and update pull secrets](../every-cluster/).

@@ -12,10 +12,11 @@ section_menu_id: selfhost-setup
 
 # Update Spoke Clusters
 
-The hub sends most settings to its spoke clusters. On each spoke, wait until this shows the new name:
+The hub sends most settings to its spoke clusters. On each spoke, wait until these show the new address and login:
 
 ```bash
 kubectl get helmrepository bootstrap -n kubeops -o jsonpath='{.spec.url}'
+kubectl get helmrelease kubedb -n kubeops -o yaml
 ```
 
 Then update what the hub does not send, such as the `cluster-manager-spoke` release:
