@@ -23,3 +23,20 @@ Adding a Kubernetes cluster to the Platform Console takes two steps:
 ## Step 2: Customize Features
 
 Choose the features to install during import. The selected features are deployed into the cluster as part of the import process.
+
+## FluxCD and Argo CD
+
+The platform deploys features through FluxCD by default:
+
+- If FluxCD is not on the cluster, the import installs it.
+- If FluxCD is already running, in any namespace, the import uses it. Make sure it is healthy first: the import stops if a FluxCD that you installed yourself is not ready.
+
+To deploy features with Argo CD instead, see [Import with Argo CD](../import-with-argocd.md). The import does not install FluxCD on those clusters.
+
+## Private Image Registries
+
+This applies only if your platform installation is configured with image pull secrets for a private registry. See [Registry](../../../../selfhost-setup/install/common-config/#registry).
+
+In that case, the import creates those pull secrets in the `kubedb` and `kubevault` namespaces of the imported cluster, and creates the namespaces if needed. You do not have to create them yourself. The secrets are not created on the cluster that runs the platform; its administrator creates them during installation.
+
+The registry username and password must also be set in the platform installation. If either is missing, the import fails with an error that says `registry.credentials username/password is missing`. For a cluster that joins through a hub, the import can continue without the secrets, and pods that need the private registry then fail to pull their images.

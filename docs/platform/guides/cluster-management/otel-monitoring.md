@@ -23,7 +23,9 @@ The setup involves three kinds of clusters:
 
 - **Hub cluster** — the central Platform Console (ACE). This is where you
   operate clusters, manage organizations, and view dashboards. It is the
-  management plane; it does not store telemetry itself.
+  management plane. By default it does not store telemetry, but it can also act
+  as the monitoring cluster. See
+  [Use the Hub as the Monitoring Cluster](#use-the-hub-as-the-monitoring-cluster).
 - **Monitoring cluster** — a dedicated observability cluster that runs the
   TelemetryStack and stores all telemetry. Metrics go to Thanos (with object
   storage) or VictoriaMetrics, and logs go to ClickHouse or VictoriaLogs. It
@@ -105,6 +107,27 @@ Create a new cluster and import it as a spoke, choosing the **Observability
 Cluster** cluster profile during import. See
 [Import Observability Cluster](add-cluster/import-observability-cluster.md) for
 details.
+
+### Use the Hub as the Monitoring Cluster
+
+If you do not want a separate observability cluster, you can enable centralized
+monitoring on the hub instead:
+
+1. Open the hub cluster and go to **Settings → AppsCode telemetry → Overview**.
+2. Click **Enable centralized monitoring**. The button appears only on a hub
+   cluster where centralized monitoring is not fully enabled yet.
+3. Wait for the task to finish. **Centralized monitoring** then shows
+   **Enabled**, and **Telemetry stack** and **Tenant** appear in the sidebar.
+
+This installs the missing ones of these features on the hub: `config-syncer`,
+`thanos-operator`, `prom-label-proxy`, and `tenant-operator`. It does not create
+a TelemetryStack, so continue with the steps below on the hub. For the
+VictoriaMetrics or VictoriaLogs backend, also enable the **VictoriaMetrics
+Operator** feature.
+
+The hub then stores the telemetry, so size its nodes and disks for that load.
+
+<!-- SCREENSHOT: images/otel-monitoring/centralized-monitoring.png — hub cluster AppsCode telemetry Overview page with the Enable centralized monitoring button -->
 
 ## Step 3: Install MinIO
 
@@ -212,6 +235,7 @@ There is no S3 page, because both store data on persistent volumes.
 | Deployment Mode | `Standalone` or `Cluster`, as above. |
 | Default Retention | Retention for tenants that do not set their own. Default `30d`. |
 | Future Retention | Log entries timestamped further ahead than this are rejected. Default `2d`. |
+| Storage Size per Retention | Optional. Lists the retentions this stack offers, each with its own volume size. When the list is not empty, a client organization must use one of them for logs. |
 | Max Disk Usage % | When the disk passes this percentage, the oldest data is dropped, whatever the retention. |
 | Storage Size, Storage Class | The persistent volume for each instance. |
 | Insert / Select / Storage Replicas | Cluster mode only. |
@@ -249,6 +273,20 @@ For the **logs / traces** pipeline, a KubeDB **`ClickHouse`** database
 secrets (`telemetry-stack-object-storage`,
 `telemetry-stack-clickhouse-storage-config`).
 
+When you enter S3 access keys in the form, the platform moves them out of the
+TelemetryStack and into Secrets in the `monitoring` namespace. Each Secret has
+the keys `accessKey` and `secretKey`:
+
+| Secret | Used for |
+|---|---|
+| `<stack>-metrics-s3-credentials` | Thanos metrics |
+| `<stack>-logs-s3-credentials` | ClickHouse logs |
+| `<stack>-traces-s3-credentials` | ClickHouse traces |
+
+`<stack>` is the TelemetryStack name, for example
+`telemetry-stack-metrics-s3-credentials`. Only the Secrets for the keys you
+entered are created, and they are deleted together with the TelemetryStack.
+
 For the **VictoriaMetrics** and **VictoriaLogs** backends, `victoria-metrics-operator`
 produces:
 
@@ -280,7 +318,17 @@ that matches its retention:
 Metrics need one value only. VictoriaMetrics has no downsampling, so the raw,
 5-minute, and 1-hour retention fields of a Thanos stack do not apply. When a
 client organization is created on a VictoriaMetrics stack, one metrics retention
-is used and all samples are kept at full resolution for that period. See
+is used and all samples are kept at full resolution for that period.
+
+If the TelemetryStack lists retentions, a client organization must use one of
+them, and any other value is rejected:
+
+- **Thanos metrics** - the raw, 5-minute, and 1-hour values must together match
+  one entry of the list.
+- **VictoriaLogs logs** - the value must match one entry of the list.
+
+With no list, you enter the retention yourself. VictoriaMetrics metrics and
+ClickHouse logs have no such list. See
 [Create a Client Organization](../../client-organization/create-client-organization.md).
 
 With a VictoriaMetrics Enterprise licence and the `RetentionFilters` strategy,

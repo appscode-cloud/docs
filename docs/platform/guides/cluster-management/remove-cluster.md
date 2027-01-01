@@ -24,10 +24,10 @@ From the cluster list, click the **⋮** (three-dot) menu on any cluster card to
 
 1. Click **⋮** on your cluster card.
 2. Click **Remove**.
-3. A confirmation modal opens. Optionally check any cleanup actions to run before removal:
-   - **Remove FluxCD** — uninstalls FluxCD from the cluster.
-   - **Remove All Features** — uninstalls all installed feature-sets from the cluster.
-4. Click **Yes, Remove**.
+3. The **Remove cluster** modal opens. Under **Also uninstall from the cluster**, optionally select what to uninstall. These options are not shown for an inactive cluster.
+   - **FluxCD** — uninstalls FluxCD from the cluster. If the platform does not manage the FluxCD on this cluster, for example because you installed it yourself, it is left in place.
+   - **All features** — uninstalls all installed feature-sets from the cluster.
+4. Click **Remove cluster**.
 
 ![Remove Cluster modal with optional checkboxes for Remove FluxCD and Remove All Features](../images/remove-cluster/remove-cluster-modal.png)
 
@@ -39,7 +39,7 @@ From the cluster list, click the **⋮** (three-dot) menu on any cluster card to
 
 1. Click **⋮** on your cluster card.
 2. Click **Delete**.
-3. Confirm in the modal by clicking **Yes, Delete**.
+3. Confirm in the modal by clicking **Delete**.
 
 ![Delete Cluster modal asking for confirmation with Yes, Delete button](../images/remove-cluster/delete-cluster-modal.png)
 

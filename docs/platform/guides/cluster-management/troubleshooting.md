@@ -38,8 +38,18 @@ kubectl get helmreleases -A
 # Only the ones that are not Ready
 kubectl get helmreleases -A | grep -v True
 
-# Flux controllers must be running
-kubectl get pods -n flux-system
+# Flux controllers must be running (Flux can be in any namespace)
+kubectl get deploy -A -l app.kubernetes.io/part-of=flux,control-plane=controller
+```
+
+The `NAMESPACE` column shows where Flux runs. Use it as `<flux-namespace>` in the commands below.
+
+On a cluster imported with Argo CD, the platform does not install Flux. FargoCD hands each
+HelmRelease to Argo CD, so check FargoCD and the matching Argo CD Application instead:
+
+```bash
+kubectl get deploy fargocd -n kubeops
+kubectl logs -n kubeops deploy/fargocd --tail=100
 ```
 
 On the hub cluster, check the spoke's connection state:
@@ -92,13 +102,14 @@ Look at the `Conditions` and `Events` sections. The common causes:
 2. **Source not ready** — check the source object and the source-controller logs:
    ```bash
    kubectl get helmrepositories,helmcharts -A | grep -v True
-   kubectl logs -n flux-system deploy/source-controller --tail=100
+   kubectl logs -n <flux-namespace> deploy/source-controller --tail=100
    ```
 3. **Dependency not ready** — fix the HelmRelease it depends on first; this one follows.
-4. **Controllers not running** — check `kubectl get pods -n flux-system` and the
-   `helm-controller` logs:
+4. **Controllers not running** — check `kubectl get pods -n <flux-namespace>` and the
+   `helm-controller` logs. On an Argo CD cluster, check FargoCD instead (see
+   [Before You Start](#before-you-start)):
    ```bash
-   kubectl logs -n flux-system deploy/helm-controller --tail=100
+   kubectl logs -n <flux-namespace> deploy/helm-controller --tail=100
    ```
 5. **Force a reconcile** once the cause is fixed:
    ```bash
@@ -180,7 +191,7 @@ the spoke stay on the old version.
 
 ### Symptom
 
-After **Update Cluster Set**, the ClusterSet still shows the old **Current version** or a cluster
+After **Update ClusterSet**, the ClusterSet still shows the old **Current version** or a cluster
 labelled **unaligned**.
 
 ### Check
@@ -195,7 +206,7 @@ kubectl get managedclusterprofilebinding -A
 
 1. Upgrade that spoke (see [Upgrade ACE Clusters](../cluster-upgrade.md#step-3--upgrade-spoke-clusters)),
    or remove it if it is no longer in use (see [Removing a Cluster](#removing-a-cluster)).
-2. Click **Update Cluster Set** again.
+2. Click **Update ClusterSet** again.
 
 ---
 

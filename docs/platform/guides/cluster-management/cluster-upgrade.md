@@ -38,7 +38,7 @@ upgrade. If something goes wrong, see [Troubleshooting](../troubleshooting.md).
 
 | Tier | What it is | Where you upgrade it |
 |---|---|---|
-| **Management (hub) cluster** | The cluster that runs the KubeDB Platform itself (the `ace-installer` release and the `ace` namespace). | **Platform UI → Site Administration → ACE Upgrade** |
+| **Management (hub) cluster** | The cluster that runs the KubeDB Platform itself (the `akp-installer` or `ace-installer` release and the `ace` namespace). | **Platform UI → Site Administration → ACE Upgrade** |
 | **Spoke cluster** | A cluster joined to a hub and grouped in a **ClusterSet**. | **Hub UI → ClusterSet → spoke → Update ACE resources** |
 | **Imported cluster** | A cluster imported directly into the platform, without a hub. | **Console → Clusters → cluster → Settings → Upgrade ACE Resources** |
 
@@ -81,9 +81,10 @@ of an unhealthy cluster is much harder to troubleshoot.
   ![Installer details showing the current release and the available Upgrade action](../images/upgrade/installer-view-details.png)
 
 - [ ] **Management cluster on the current version.** The `ace` HelmRelease chart version matches
-  the current version you recorded:
+  the current version you recorded. The installer release is named `akp-installer` or
+  `ace-installer`, depending on your installation; only one of them should exist:
   ```bash
-  helm list -A | grep -E 'ace-installer|opscenter-features'
+  helm list -A | grep -E 'akp-installer|ace-installer|opscenter-features'
   kubectl get hr ace -n kubeops -o jsonpath='{.spec.chart.spec.version}{"\n"}'
   ```
 - [ ] **Spoke versions known.** On the management cluster, the `CURRENT VERSION` column shows the
@@ -105,9 +106,14 @@ of an unhealthy cluster is much harder to troubleshoot.
   # Prints nothing when every HelmRelease is Ready
   kubectl get helmreleases -A --no-headers | grep -v True
   ```
-- [ ] **Flux controllers running:**
+- [ ] **Flux controllers running.** Flux can run in any namespace, so select it by label:
   ```bash
-  kubectl get pods -n flux-system
+  kubectl get deploy -A -l app.kubernetes.io/part-of=flux,control-plane=controller
+  ```
+  A cluster imported with Argo CD has no Flux controllers installed by the platform. Check FargoCD,
+  which hands the HelmReleases to Argo CD, instead:
+  ```bash
+  kubectl get deploy fargocd -n kubeops
   ```
 - [ ] **All spokes connected.** On the hub, every `ManagedCluster` shows `JOINED=True` and
   `AVAILABLE=True`:
@@ -143,6 +149,11 @@ kubectl get helmreleases -A -w
 cat ~/Downloads/<target-version>.values.yaml
 ```
 
+> **Sign-in mode can change.** If your installer is older than `v2026.11.15`, has Gateway enabled,
+> and its sign-in mode is empty or `v1_only`, upgrading it to `v2026.11.15` or later sets the mode
+> to `dual`. Read [Sign-in Modes](../../../selfhost-setup/install/sign-in-modes.md) before you
+> apply the new values file.
+
 ---
 
 ### Step 2 — Upgrade the management cluster
@@ -154,8 +165,8 @@ cat ~/Downloads/<target-version>.values.yaml
 4. Click **Update Version**.
 
 The page shows the current version and the version being installed. The platform starts a
-Kubernetes Job that upgrades the `ace-installer` release, which then rolls the HelmReleases
-forward one by one.
+Kubernetes Job that upgrades the installer release (`akp-installer` or `ace-installer`), which then
+rolls the HelmReleases forward one by one.
 
 ```bash
 # Monitor the upgrade job on the management cluster
@@ -167,10 +178,33 @@ kubectl get helmreleases -A -w
 
 > **Expected state:** The target-version row shows **Progressing** while its components reconcile.
 
+#### Platform cache (Redis) upgrade
+
+The job also upgrades `ace-cache`, the platform's Redis, to the version set in the installer values
+(`7.2.17` by default). It creates a `RedisOpsRequest` named `ace-cache-upgrade-<suffix>` and waits up
+to 30 minutes for it. The job skips this step when `ace-cache` does not exist, is already on that
+version or a newer one, or the cluster has no `kubedb` feature.
+
+```bash
+kubectl get redis ace-cache -n ace
+kubectl get redisopsrequest -n ace
+```
+
+The request must reach `Successful`. If it fails or times out, the upgrade stops and the `ace`
+HelmRelease stays suspended, so the new platform version is not rolled out. Find the cause before
+you retry:
+
+```bash
+kubectl describe redisopsrequest <name> -n ace
+```
+
+Later in the same job you may also see an `ace-cache-reconfigure-<suffix>` request. It updates the
+Redis configuration, and the job waits for it in the same way.
+
 The upgrade takes several minutes. Verify the management cluster when it finishes:
 
 ```bash
-helm list -A | grep -E 'ace-installer|opscenter-features'
+helm list -A | grep -E 'akp-installer|ace-installer|opscenter-features'
 kubectl get hr -n kubeops
 kubectl get hr ace -n kubeops -o jsonpath='{.spec.chart.spec.version}{"\n"}'
 ```
@@ -254,9 +288,13 @@ steps for each ClusterSet that has spokes, for example **Generic DBaaS** for dat
 1. In the **Hub UI**, open the ClusterSet, for example **Generic DBaaS** or
    **Observability Cluster**.
 2. Under **All cluster overview**, the **Current version** still shows the old version.
-3. Click **Update Cluster Set** and confirm.
+3. Click **Update ClusterSet**, then **Update** to confirm.
 
-<!-- SCREENSHOT: images/upgrade/clusterset-update.png — ClusterSet page showing the old Current version and the Update Cluster Set button -->
+The update also adds any default core feature the ClusterSet is missing. A ClusterSet created by an
+older release may not list a core feature that was introduced later, such as `akp-crd-manager`, which
+newer features depend on.
+
+<!-- SCREENSHOT: images/upgrade/clusterset-update.png — ClusterSet page showing the old Current version and the Update ClusterSet button -->
 
 Now, confirm cluster set version.
 After the update, **Current version** shows the target version and no cluster is labelled
@@ -369,13 +407,14 @@ Hub UI → ClusterSet → Spoke → Update ACE resources                (each sp
        ↓
 Console → Clusters → Imported Cluster → Settings → Upgrade ACE Resources  (each imported cluster)
        ↓
-Hub UI → ClusterSet → Update Cluster Set                          (each ClusterSet)
+Hub UI → ClusterSet → Update ClusterSet                           (each ClusterSet)
        ↓
 Post-checks
 ```
 
-No downtime during upgrade procedure — the platform performs rolling Helm release updates and
-most workloads stay running throughout.
+Plan a maintenance window for the management cluster. The upgrade updates the platform's own
+database and cache when they need a newer version, and restarts the platform API, so the UI and API
+can be briefly unavailable.
 
 ---
 

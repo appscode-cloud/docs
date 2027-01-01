@@ -108,6 +108,8 @@ For example, in the **Postgres** subsection, you can toggle which versions (e.g.
 
 ![Postgres settings — enabling specific versions and replica modes](../images/cluster-presets/db-preset-edit-values4.png)
 
+> **Upgrades can reset modes.** When you upgrade the management cluster or an imported cluster, the platform compares the modes saved in `kubedb-ui-presets` with the modes the new version supports. If a database has a saved mode that is no longer supported, or its default mode is not among its available modes, both its available modes and its default mode are reset to the new version's defaults. If the new version has no modes for that database, the saved mode setting is removed. Other databases keep their modes. Review this section after each upgrade and reapply your choices if needed.
+
 You can also configure default **Auth Credentials**, **Storage Classes**, and **TLS** settings that will be applied to new database instances.
 
 ![Additional Database settings — Auth Credentials, Custom Configuration, and Storage Class](../images/cluster-presets/db-preset-edit-values5.png)

@@ -27,7 +27,7 @@ Unplanned critical/high severity incidents are handled by the on-call rotation (
 ### Rules
 
 1. **72-hour notice.** Notify AppsCode at least 72 hours before the change, with:
-   - What changes (e.g. `v2026.10.12` → `v2026.11.30`)
+   - What changes (e.g. `v2026.10.12` → `v2026.11.15`)
    - Affected clusters
    - Date/time window, with timezone
    - Non-prod test result
