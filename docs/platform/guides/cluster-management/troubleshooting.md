@@ -67,7 +67,8 @@ monitoring-1   true           https://10.2.1.87:6443   True     Unknown     12d
 **inactive**). See [Removing an Inactive Cluster](#removing-an-inactive-cluster).
 
 Through the API, the same information is available from
-[`GET /clustersv2/{owner}/{cluster}/status`](../../../api/cluster-management-v2/clusters.md).
+[`GET /clustersv2/{owner}/{cluster}/status`](../../../api/cluster-management-v2/clusters.md),
+except in the `v2_only` sign-in mode.
 
 ---
 
@@ -116,8 +117,8 @@ Look at the `Conditions` and `Events` sections. The common causes:
    kubectl annotate helmrelease <name> -n <namespace> \
      reconcile.fluxcd.io/requestedAt="$(date +%s)" --overwrite
    ```
-   From the API, [`GET /clustersv2/{owner}/{cluster}/reconcile?features=<feature>`](../../../api/cluster-management-v2/clusters.md)
-   does the same for the HelmReleases of the given features.
+   From the API, [`POST /clustersv2/{owner}/{cluster}/reconcile?features=<feature>`](../../../api/cluster-management-v2/clusters.md)
+   does the same for the HelmReleases of the given features (not available in `v2_only`).
 
 ---
 
@@ -213,6 +214,9 @@ kubectl get managedclusterprofilebinding -A
 ## Removing a Cluster
 
 ### Removing through the API
+
+> These routes are served in the `v1_only` and `dual` [sign-in modes](../../../selfhost-setup/install/sign-in-modes.md).
+> In `v2_only`, the default for new installers, they return `404`; use the Console or `kubectl` instead.
 
 [`POST /clustersv2/{owner}/{cluster}/remove`](../../../api/cluster-management-v2/clusters.md)
 is **asynchronous**: `200` means the removal task was accepted, not that it finished.

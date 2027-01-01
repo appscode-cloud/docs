@@ -17,8 +17,9 @@ and issue offline licenses. All routes on this page are rooted at
 `/api/v1/user/contracts` (paths below are relative to that root, so `GET /` is
 `GET /api/v1/user/contracts`).
 
-- **Auth:** token (`Authorization: token <token>`). Some write endpoints require an
-  extra authorization check, noted per endpoint. **AppsCode-hosted only.**
+- **Auth:** token (`Authorization: token <token>`). When `org` names an
+  organization, both read and write endpoints also check the caller's contract permissions in
+  it; personal accounts skip this check. **AppsCode-hosted only.**
 - **Owner scope:** every endpoint accepts the optional `?org=<slug>` query parameter to
   scope the target account; when omitted the caller's account is used.
 
@@ -102,8 +103,8 @@ Assign a single cluster to multiple contracts owned by the caller.
 | `displayName` | string | no | Display name for the cluster. |
 | `contractIds` | array of int64 | yes | Contracts to assign the cluster to. |
 
-- **Response:** `200 OK`. Errors: `400` (empty contract list or invalid cluster UUID),
-  `401`, `403`, `422`.
+- **Response:** `200 OK`. Errors: `400` (malformed body, empty contract list or invalid cluster UUID),
+  `401`, `403`.
 
 ---
 
@@ -169,7 +170,7 @@ Return association/validity status for a batch of clusters for the caller.
 - **Auth:** token.
 - **Query:** `contract` (int64, optional), `org` (optional).
 - **Request body** (`application/json`): `{ "clusters": ["<uid1>", "<uid2>"] }`.
-- **Response:** `200 OK` — array of `ContractClusterStatus`. Errors: `401`, `403`, `422`, `500`.
+- **Response:** `200 OK` — array of `ContractClusterStatus`. Errors: `400`, `401`, `403`, `500`.
 
 ---
 
@@ -178,7 +179,7 @@ Return association/validity status for a batch of clusters for the caller.
 Return a single contract owned by the caller (admin-only email fields sanitized).
 
 - **Auth:** token. **Path:** `id` (int64, required). **Query:** `org` (optional).
-- **Response:** `200 OK` — a `Contract`. Errors: `401`, `403`, `404`.
+- **Response:** `200 OK` — a `Contract`. Errors: `400` (unknown contract), `401`, `403`.
 
 ---
 
@@ -203,8 +204,8 @@ recipients) for one of the caller's contracts.
 | `autoAssignCluster` | boolean | no | Auto-assign newly imported clusters to this contract. |
 | `usageAlertClient` | array of string | no | Usage-alert recipient emails (a single string is normalized to a one-element array). |
 
-- **Response:** `200 OK` — updated `Contract`. Errors: `400` (invalid recipients),
-  `401`, `403`, `422`.
+- **Response:** `200 OK` — updated `Contract`. Errors: `400` (malformed body, unknown
+  contract or invalid recipients), `401`, `403`.
 
 ---
 
@@ -212,7 +213,7 @@ recipients) for one of the caller's contracts.
 
 - **Auth:** token. **Path:** `id` (int64, required). **Query:** `org` (optional).
 - **Response:** `200 OK` — array of audit events (`id`, `contractID`, `addedBy`,
-  `event`, `createdUnix`). Errors: `401`, `403` (not found or authorization denied).
+  `event`, `createdUnix`). Errors: `400` (unknown contract), `401`, `403`.
 
 ---
 
@@ -222,7 +223,7 @@ Return a time-limited signed URL (as a JSON string, valid 30 minutes) to downloa
 contract document.
 
 - **Auth:** token. **Path:** `id` (int64, required). **Query:** `org` (optional).
-- **Response:** `200 OK` — a JSON string URL. Errors: `401`, `403`, `404`.
+- **Response:** `200 OK` — a JSON string URL. Errors: `400` (unknown contract), `401`, `403`.
 
 ---
 
@@ -242,7 +243,7 @@ Bind one or more clusters to one of the caller's contracts.
 - **Request body** (`application/json`): array of `{ cluster (UUID, required),
   displayName, tags[] }` — same shape as the admin bind endpoint.
 - **Response:** `201 Created` — updated `ContractClusterStatus` list. Errors: `400`
-  (empty list, invalid UUID, invalid contract, or already associated), `401`, `403`, `422`.
+  (malformed body, empty list, invalid UUID, invalid contract, or already associated), `401`, `403`.
 
 ---
 
@@ -297,7 +298,7 @@ Issue a full (offline-capable) license for one of the caller's contract clusters
 
 - **Auth:** token. **Path:** `id` (int64), `ccID` (int64). Both required. **Query:** `org` (optional).
 - **Request body** (`application/json`): `{ "clusterName": "prod-east" }`.
-- **Response:** `200 OK`. Errors: `401`, `403`, `422`.
+- **Response:** `200 OK`. Errors: `400`, `401`, `403`.
 
 ---
 
@@ -308,4 +309,4 @@ same cluster UUID.
 
 - **Auth:** token. **Path:** `id` (int64), `ccID` (int64). Both required. **Query:** `org` (optional).
 - **Request body** (`application/json`): `{ "tags": ["prod", "east"] }`.
-- **Response:** `200 OK`. Errors: `401`, `403`, `422`.
+- **Response:** `200 OK`. Errors: `400`, `401`, `403`.

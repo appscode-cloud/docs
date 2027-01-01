@@ -518,4 +518,4 @@ and subscribe to **AppsCode Cloud w/Usage Billing** product.
 
 ### 10. Explore the Deployed Platform
 
-Once deployed, access the **KubeDB Platform** using the specified domain. Log in with the admin account credentials provided during the creation process.
+Once deployed, access the **KubeDB Platform** using its IP address. Log in with the admin account credentials provided during the creation process.

@@ -273,8 +273,8 @@ kubectl get helmreleases -A -w --context <imported-cluster-context>
 kubectl get pods -A --context <imported-cluster-context> | grep -vE 'Running|Completed'
 ```
 
-The cluster is upgraded when every HelmRelease is `Ready` on the target version and all pods are
-`Running` or `Completed`.
+The cluster is upgraded when every HelmRelease is `Ready`, `opscenter-features` is on the target version, and
+all pods are `Running` or `Completed`.
 
 ---
 
@@ -320,7 +320,9 @@ only when every item passes.
   # Prints nothing when every HelmRelease is Ready
   kubectl get helmreleases -A --no-headers | grep -v True
   ```
-- [ ] **All HelmReleases on the target chart version:**
+- [ ] **Platform HelmReleases on the target version.** `ace` (management cluster) and
+  `opscenter-features` show the target version. Product and third-party charts, such as
+  `kubedb` and `cert-manager`, have their own versions:
   ```bash
   kubectl get helmreleases -A \
     -o custom-columns=NAMESPACE:.metadata.namespace,NAME:.metadata.name,REVISION:.status.lastAttemptedRevision
@@ -342,7 +344,8 @@ only when every item passes.
 - [ ] **Every spoke on the target version** in the `CURRENT VERSION` column of
   `kubectl get managedclusterprofilebinding -A`.
 - [ ] **Cluster set updated** (Step 5) and no longer shown as unaligned.
-- [ ] **Every cluster `Active`** through the API (see [Using the API](#using-the-api)).
+- [ ] **Every cluster `Active`** through the API (see [Using the API](#using-the-api); not
+  available in `v2_only`).
 - [ ] **Databases reachable** and reporting `Ready` in the Console.
 
 If any check fails, see [Troubleshooting](../troubleshooting.md).
@@ -355,13 +358,16 @@ The same checks can be scripted against the
 [Clusters (v2) API](../../../api/cluster-management-v2/clusters.md). Paths are relative to
 `https://<akp-host>/api/v1`; send `Authorization: token <YOUR_TOKEN>`.
 
+> These routes are served in the `v1_only` and `dual` [sign-in modes](../../../selfhost-setup/install/sign-in-modes.md).
+> In `v2_only`, the default for new installers, they return `404`; use the Console or `kubectl` instead.
+
 | Purpose | Call |
 |---|---|
 | List clusters | `GET /clustersv2/{owner}` |
 | Status of one cluster | `GET /clustersv2/{owner}/{cluster}/status` |
 | Import a cluster | `POST /clustersv2/{owner}/import` |
 | Remove a cluster | `POST /clustersv2/{owner}/{cluster}/remove` |
-| Force a reconcile of a feature's HelmReleases | `GET /clustersv2/{owner}/{cluster}/reconcile?features=<feature>` |
+| Force a reconcile of a feature's HelmReleases | `POST /clustersv2/{owner}/{cluster}/reconcile?features=<feature>` |
 
 Check the phase of every cluster:
 

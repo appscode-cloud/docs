@@ -342,14 +342,16 @@ paths:
       responses:
         '200':
           description: Signed in successfully (session cookies set).
+        '400':
+          description: Malformed body, or missing or invalid CSRF token.
+        '403':
+          description: Cross-site `Origin`.
         '404':
-          description: User does not exist.
+          description: Sign-in refused (unknown user, wrong password, inactive or prohibited account, or an organization that requires single sign-on).
         '405':
-          description: Login prohibited, user inactive, or 2FA enabled.
-        '409':
-          description: Email already in use.
-        '422':
-          $ref: '#/components/responses/ValidationError'
+          description: A second factor (2FA or security key) is enrolled.
+        '429':
+          description: Too many attempts.
   /user:
     get:
       tags:
@@ -535,6 +537,8 @@ paths:
       - AuthorizationHeaderToken: []
       - Token: []
       - AccessToken: []
+      parameters:
+      - $ref: '#/components/parameters/currentPassword'
       requestBody:
         required: true
         content:
@@ -553,9 +557,11 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          description: Forbidden, or the current password is missing or wrong.
         '422':
           $ref: '#/components/responses/ValidationError'
+        '429':
+          description: Too many attempts.
     delete:
       tags:
       - Identity - Users & Settings
@@ -891,12 +897,12 @@ paths:
       responses:
         '201':
           description: Cloud credential created (no body).
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
     put:
       tags:
       - Identity - Users & Settings
@@ -917,12 +923,12 @@ paths:
       responses:
         '204':
           description: Cloud credential updated (no body).
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /user/credentials/{credName}:
     get:
       tags:
@@ -1012,12 +1018,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BucketListResponse'
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /user/settings/profile:
     get:
       tags:
@@ -1149,12 +1155,12 @@ paths:
       responses:
         '200':
           description: Password updated (no body).
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /user/settings/account/email:
     get:
       tags:
@@ -1193,6 +1199,7 @@ paths:
       - Token: []
       - AccessToken: []
       parameters:
+      - $ref: '#/components/parameters/currentPassword'
       - name: _method
         in: query
         required: false
@@ -1215,12 +1222,14 @@ paths:
       responses:
         '200':
           description: Email added or made primary.
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
+          description: Forbidden, or the current password is missing or wrong.
+        '429':
+          description: Too many attempts.
   /user/settings/account/email/delete:
     post:
       tags:
@@ -1314,12 +1323,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Pagination'
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /user/settings/security/:
     get:
       tags:
@@ -1387,12 +1396,12 @@ paths:
             application/json:
               schema:
                 type: string
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /user/settings/security/twofa/enroll/begin:
     post:
       tags:
@@ -1445,13 +1454,17 @@ paths:
       - AuthorizationHeaderToken: []
       - Token: []
       - AccessToken: []
+      parameters:
+      - $ref: '#/components/parameters/currentPasswordForWindow'
       responses:
         '200':
           description: Two-factor authentication disabled (no body).
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          description: Forbidden, or the current password is missing or wrong.
+        '429':
+          description: Too many attempts.
   /user/settings/security/webauthn/keys:
     get:
       tags:
@@ -1499,12 +1512,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/K8sObject'
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /user/settings/security/webauthn/register:
     post:
       tags:
@@ -1539,6 +1552,7 @@ paths:
       - Token: []
       - AccessToken: []
       parameters:
+      - $ref: '#/components/parameters/currentPasswordForWindow'
       - name: id
         in: path
         required: true
@@ -1552,9 +1566,11 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          description: Forbidden, or the current password is missing or wrong.
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          description: Too many attempts.
   /user/settings/security/sessions/:
     get:
       tags:
@@ -1652,12 +1668,12 @@ paths:
       responses:
         '200':
           description: Account link removed (no body).
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /user/settings/organizations:
     get:
       tags:
@@ -1760,6 +1776,8 @@ paths:
       - AuthorizationHeaderToken: []
       - Token: []
       - AccessToken: []
+      parameters:
+      - $ref: '#/components/parameters/currentPasswordForWindow'
       requestBody:
         required: true
         content:
@@ -1773,12 +1791,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SettingsAccessToken'
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
+          description: Forbidden, or the current password is missing or wrong.
+        '429':
+          description: Too many attempts.
   /user/settings/tokens/access-tokens/delete-records:
     post:
       tags:
@@ -1805,12 +1825,12 @@ paths:
                 properties:
                   message:
                     type: string
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /user/settings/tokens/access-tokens/{id}:
     delete:
       tags:
@@ -1934,12 +1954,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OAuth2Application'
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /user/settings/applications/oauth2/{id}:
     get:
       tags:
@@ -2806,7 +2826,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AccessToken'
+              $ref: '#/components/schemas/RancherTokenInput'
       responses:
         '200':
           description: Token created
@@ -2824,8 +2844,6 @@ paths:
           $ref: '#/components/responses/unauthorized'
         '403':
           $ref: '#/components/responses/forbidden'
-        '422':
-          $ref: '#/components/responses/validationError'
   /orgs/{orgname}/rancher/user-token:
     get:
       tags:
@@ -2896,16 +2914,16 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AccessToken'
+              $ref: '#/components/schemas/RancherTokenInput'
       responses:
         '200':
           description: Token added
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/unauthorized'
         '403':
           $ref: '#/components/responses/forbidden'
-        '422':
-          $ref: '#/components/responses/validationError'
   /orgs/{orgname}/tokens/access-tokens/:
     get:
       tags:
@@ -3519,6 +3537,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Profile'
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
           content:
@@ -3533,12 +3553,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '404':
           description: User not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Validation error
           content:
             application/json:
               schema:
@@ -3563,10 +3577,12 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UpdatePasswordParams'
+              $ref: '#/components/schemas/AdminUpdatePasswordParams'
       responses:
         '200':
           description: Password updated
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
           content:
@@ -3575,12 +3591,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '403':
           description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Validation error
           content:
             application/json:
               schema:
@@ -4699,12 +4709,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/APIError'
-        '422':
-          description: Validation error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
   /allowed-domains:
     get:
       tags:
@@ -4768,12 +4772,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/APIError'
-        '422':
-          description: Validation error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
     patch:
       tags:
       - Administration
@@ -4806,12 +4804,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '403':
           description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Validation error
           content:
             application/json:
               schema:
@@ -4853,6 +4845,8 @@ paths:
       responses:
         '200':
           description: Registration status updated
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
           content:
@@ -4861,12 +4855,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '403':
           description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Validation error
           content:
             application/json:
               schema:
@@ -4908,6 +4896,8 @@ paths:
       responses:
         '200':
           description: Organization creation status updated
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
           content:
@@ -4916,12 +4906,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '403':
           description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Validation error
           content:
             application/json:
               schema:
@@ -5021,12 +5005,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '403':
           description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Validation error
           content:
             application/json:
               schema:
@@ -5144,12 +5122,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/APIError'
-        '422':
-          description: Validation error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
   /authz/roles/{id}:
     get:
       tags:
@@ -5247,12 +5219,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '404':
           description: Role not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Validation error
           content:
             application/json:
               schema:
@@ -5579,6 +5545,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ClusterInfoModel'
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
           content:
@@ -5593,12 +5561,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '404':
           description: Cluster not found.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Invalid request body.
           content:
             application/json:
               schema:
@@ -5806,6 +5768,8 @@ paths:
       responses:
         '200':
           description: Presets updated successfully (empty body).
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
           content:
@@ -5814,12 +5778,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '403':
           description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Invalid request body.
           content:
             application/json:
               schema:
@@ -5924,6 +5882,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CommandResponse'
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
           content:
@@ -5932,12 +5892,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '403':
           description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Invalid or unsupported command.
           content:
             application/json:
               schema:
@@ -5999,6 +5953,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ConsoleConfig'
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
           content:
@@ -6013,12 +5969,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '404':
           description: Config not found.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Invalid request body.
           content:
             application/json:
               schema:
@@ -6123,6 +6073,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TaskResponse'
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
           content:
@@ -6131,12 +6083,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '403':
           description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Invalid request body.
           content:
             application/json:
               schema:
@@ -6226,6 +6172,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TaskResponse'
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
           content:
@@ -6240,12 +6188,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '404':
           description: Release not found.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Invalid request body.
           content:
             application/json:
               schema:
@@ -6282,6 +6224,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TaskResponse'
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
           content:
@@ -6296,12 +6240,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '404':
           description: Release not found.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Invalid request body.
           content:
             application/json:
               schema:
@@ -6447,6 +6385,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TaskResponse'
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
           content:
@@ -6461,12 +6401,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '404':
           description: Release not found.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Invalid request body.
           content:
             application/json:
               schema:
@@ -6537,6 +6471,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/K8sObject'
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
           content:
@@ -6545,12 +6481,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '403':
           description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Invalid request body.
           content:
             application/json:
               schema:
@@ -6714,6 +6644,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/K8sObject'
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
           content:
@@ -6722,12 +6654,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '403':
           description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Invalid request body.
           content:
             application/json:
               schema:
@@ -6799,6 +6725,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/K8sObject'
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
           content:
@@ -6807,12 +6735,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '403':
           description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Invalid request body.
           content:
             application/json:
               schema:
@@ -6845,6 +6767,8 @@ paths:
             text/plain:
               schema:
                 type: string
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
           content:
@@ -6853,12 +6777,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '403':
           description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Invalid request body.
           content:
             application/json:
               schema:
@@ -6891,6 +6809,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/K8sObject'
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
           content:
@@ -6899,12 +6819,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '403':
           description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Invalid request body.
           content:
             application/json:
               schema:
@@ -6938,6 +6852,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TaskResponse'
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
           content:
@@ -6946,12 +6862,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '403':
           description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Invalid request body.
           content:
             application/json:
               schema:
@@ -6983,6 +6893,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TaskResponse'
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
           content:
@@ -6991,12 +6903,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '403':
           description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Invalid request body.
           content:
             application/json:
               schema:
@@ -7028,6 +6934,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/K8sObject'
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
           content:
@@ -7036,12 +6944,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '403':
           description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Invalid request body.
           content:
             application/json:
               schema:
@@ -7073,6 +6975,8 @@ paths:
             text/plain:
               schema:
                 type: string
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
           content:
@@ -7081,12 +6985,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '403':
           description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Invalid request body.
           content:
             application/json:
               schema:
@@ -7118,6 +7016,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/K8sObject'
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
           content:
@@ -7126,12 +7026,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '403':
           description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Invalid request body.
           content:
             application/json:
               schema:
@@ -10005,12 +9899,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/APIError'
-        '422':
-          description: Invalid request body.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
   /clustersv2/{owner}/{cluster}/remove:
     post:
       tags:
@@ -10046,6 +9934,8 @@ paths:
       responses:
         '200':
           description: Removal task submitted.
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized.
           content:
@@ -10054,12 +9944,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '403':
           description: Forbidden.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Invalid request body.
           content:
             application/json:
               schema:
@@ -10354,6 +10238,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/K8sObject'
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized.
           content:
@@ -10362,12 +10248,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '403':
           description: Forbidden.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Invalid request body.
           content:
             application/json:
               schema:
@@ -10793,6 +10673,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ClusterInfo'
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized.
           content:
@@ -10801,12 +10683,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '403':
           description: Forbidden.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Invalid request body.
           content:
             application/json:
               schema:
@@ -10843,6 +10719,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ValidationResponse'
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized.
           content:
@@ -10851,12 +10729,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '403':
           description: Forbidden.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Invalid request body.
           content:
             application/json:
               schema:
@@ -10887,6 +10759,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ClusterInfo'
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized.
           content:
@@ -10895,12 +10769,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '403':
           description: Forbidden.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Invalid request body.
           content:
             application/json:
               schema:
@@ -10927,6 +10795,8 @@ paths:
       responses:
         '200':
           description: Virtual cluster creation task submitted.
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized.
           content:
@@ -10935,12 +10805,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '403':
           description: Forbidden.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Invalid request body.
           content:
             application/json:
               schema:
@@ -10967,6 +10831,8 @@ paths:
       responses:
         '200':
           description: Virtual cluster import task submitted.
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized.
           content:
@@ -10975,12 +10841,6 @@ paths:
                 $ref: '#/components/schemas/APIError'
         '403':
           description: Forbidden.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/APIError'
-        '422':
-          description: Invalid request body.
           content:
             application/json:
               schema:
@@ -11118,12 +10978,12 @@ paths:
       responses:
         '200':
           description: Spoke cluster join requests accepted.
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /clusters/{owner}/{cluster}/managed-clusters:
     get:
       tags:
@@ -11339,12 +11199,12 @@ paths:
       responses:
         '200':
           description: Clusters added to the cluster set.
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /clusters/{owner}/{cluster}/clustersets/remove:
     post:
       tags:
@@ -11367,12 +11227,12 @@ paths:
       responses:
         '200':
           description: Clusters removed from the cluster set.
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /clusters/{owner}/{cluster}/clustersets/create:
     post:
       tags:
@@ -11395,12 +11255,12 @@ paths:
       responses:
         '200':
           description: Cluster set created.
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /clusters/{owner}/{cluster}/clustersets/delete:
     post:
       tags:
@@ -11423,12 +11283,12 @@ paths:
       responses:
         '200':
           description: Cluster set deleted.
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /clusters/{owner}/{cluster}/clustersets/{clusterset}/featuresets:
     get:
       tags:
@@ -11553,12 +11413,12 @@ paths:
       responses:
         '200':
           description: Feature set disabled on the cluster set.
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /clusters/{owner}/{cluster}/clustersets/{clusterset}/install-featureset:
     post:
       tags:
@@ -11589,12 +11449,12 @@ paths:
       responses:
         '200':
           description: Feature set installed on the cluster set.
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /clusters/{owner}/{cluster}/clustersets/{clusterset}/{managedCluster}/update-featureset:
     post:
       tags:
@@ -11631,12 +11491,12 @@ paths:
       responses:
         '200':
           description: Managed cluster profile binding updated.
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /clusters/{owner}/{cluster}/clustersets/{clusterset}/auth-info:
     get:
       tags:
@@ -11900,12 +11760,12 @@ paths:
       responses:
         '200':
           description: Namespace bound to the cluster set.
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /clusters/{owner}/{cluster}/bound-namespaces/unbind:
     post:
       tags:
@@ -11928,12 +11788,12 @@ paths:
       responses:
         '200':
           description: Namespace unbound from the cluster set.
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /clusters/{owner}/{cluster}/spoke-command:
     post:
       tags:
@@ -11963,12 +11823,12 @@ paths:
                 properties:
                   spoke:
                     type: string
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /clusters/{owner}/{cluster}/import-spoke:
     post:
       tags:
@@ -11991,12 +11851,12 @@ paths:
       responses:
         '200':
           description: Cluster import by OCM submitted.
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /clusters/{owner}/{cluster}/convert/spoke:
     post:
       tags:
@@ -12019,12 +11879,12 @@ paths:
       responses:
         '200':
           description: Cluster converted to a spoke cluster.
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /clusters/{owner}/{cluster}/remove-managed-cluster:
     post:
       tags:
@@ -12047,12 +11907,12 @@ paths:
       responses:
         '200':
           description: Managed cluster removed.
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /clusters/{owner}/{cluster}/sync-accounts:
     post:
       tags:
@@ -12121,12 +11981,12 @@ paths:
       responses:
         '200':
           description: OCM user created.
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /clusters/{owner}/{cluster}/user/{id}:
     get:
       tags:
@@ -12265,12 +12125,12 @@ paths:
       responses:
         '200':
           description: Permissions removed from the user.
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /clusters/{owner}/{cluster}/user/{id}/update:
     post:
       tags:
@@ -12300,12 +12160,12 @@ paths:
       responses:
         '200':
           description: User permissions updated.
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /clusters/{owner}/{cluster}/user/{id}/delete:
     delete:
       tags:
@@ -12399,8 +12259,6 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /clusters/{owner}/{cluster}/permission/user/{id}:
     post:
       tags:
@@ -12449,8 +12307,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /clusters/{owner}/{cluster}/permission/user/{id}/kubeconfig:
     get:
       tags:
@@ -12520,14 +12376,14 @@ paths:
       responses:
         '200':
           description: The specified permissions were removed.
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /clusters/{owner}/{cluster}/permission/user/{id}/update:
     post:
       tags:
@@ -12571,8 +12427,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /clusters/{owner}/{cluster}/permission/user/{id}/delete:
     delete:
       tags:
@@ -12709,8 +12563,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/APIError'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /user/client/{orgname}/add-cluster:
     post:
       tags:
@@ -12747,8 +12599,6 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /user/client/{orgname}/delete-cluster:
     post:
       tags:
@@ -12775,12 +12625,12 @@ paths:
       responses:
         '200':
           description: The cluster removal was accepted (cleanup runs asynchronously).
+        '400':
+          description: Malformed request body.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /user/client/{orgname}/cluster/{cluster}/status:
     get:
       tags:
@@ -12944,8 +12794,6 @@ paths:
           description: Unauthorized - missing or invalid authentication token
         '403':
           description: Forbidden - insufficient permissions
-        '422':
-          description: Unprocessable entity - request body failed validation
   /clouds/{owner}/providers/gke/projects:
     get:
       tags:
@@ -13959,12 +13807,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InstallerMetadata'
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized. Missing or invalid token.
         '403':
           description: Forbidden. Missing `create_installers` authorization.
-        '422':
-          description: Unprocessable entity. Invalid request body.
         '500':
           description: Internal server error.
   /ace-installer/import:
@@ -13994,12 +13842,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InstallerMetadata'
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized. Missing or invalid token.
         '403':
           description: Forbidden. Missing `import_installers` authorization.
-        '422':
-          description: Unprocessable entity. Invalid request body.
         '500':
           description: Internal server error.
   /ace-installer/installer-meta:
@@ -14285,8 +14133,6 @@ paths:
           description: Unauthorized. Missing or invalid token.
         '403':
           description: Forbidden. Missing `reconfigure_installers` authorization.
-        '422':
-          description: Unprocessable entity. Invalid request body.
         '500':
           description: Internal server error.
   /ace-installer/installers/{name}/{id}/upgrade:
@@ -14561,14 +14407,14 @@ paths:
       responses:
         '200':
           description: Upgrade job accepted and started.
+        '400':
+          description: Malformed form.
         '401':
           description: Unauthorized. Missing or invalid token.
         '403':
           description: Forbidden. Missing `upgrade_platform:org` authorization.
-        '422':
-          description: Unprocessable entity. Invalid form or values file.
         '500':
-          description: Internal server error.
+          description: Internal server error, an invalid values file, or a missing version.
   /upgrade/status:
     get:
       tags:
@@ -14955,8 +14801,6 @@ paths:
           description: Unauthorized
         '403':
           description: Forbidden (site-admin authorization required)
-        '422':
-          description: Unprocessable entity (invalid request body)
   /contracts/active/associated-clusters/{clusterID}/status:
     get:
       tags:
@@ -15049,12 +14893,12 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ContractClusterStatus'
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
         '403':
           description: Forbidden (site-admin authorization required)
-        '422':
-          description: Unprocessable entity (invalid request body)
         '500':
           description: Internal server error
   /contracts/{id}:
@@ -15070,7 +14914,7 @@ paths:
       - Token: []
       - AccessToken: []
       parameters:
-      - $ref: '#/components/parameters/OwnerQueryParam'
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       - name: id
         in: path
         required: true
@@ -15085,12 +14929,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Contract'
+        '400':
+          description: Unknown contract.
         '401':
           description: Unauthorized
         '403':
           description: Forbidden (site-admin authorization required)
-        '404':
-          description: Contract not found
     put:
       tags:
       - Licensing & Contracts
@@ -15104,7 +14948,7 @@ paths:
       - Token: []
       - AccessToken: []
       parameters:
-      - $ref: '#/components/parameters/OwnerQueryParam'
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       - name: id
         in: path
         required: true
@@ -15126,15 +14970,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/Contract'
         '400':
-          description: Bad request (invalid quota or emails)
+          description: Bad request (malformed form, unknown contract, invalid quota or emails)
         '401':
           description: Unauthorized
         '403':
           description: Forbidden (site-admin authorization required)
-        '404':
-          description: Contract not found
-        '422':
-          description: Unprocessable entity (invalid request body)
     delete:
       tags:
       - Licensing & Contracts
@@ -15147,7 +14987,7 @@ paths:
       - Token: []
       - AccessToken: []
       parameters:
-      - $ref: '#/components/parameters/OwnerQueryParam'
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       - name: id
         in: path
         required: true
@@ -15158,12 +14998,12 @@ paths:
       responses:
         '200':
           description: Contract deleted
+        '400':
+          description: Unknown contract.
         '401':
           description: Unauthorized
         '403':
           description: Forbidden (site-admin authorization required)
-        '404':
-          description: Contract not found
   /contracts/{id}/extend:
     post:
       tags:
@@ -15178,7 +15018,7 @@ paths:
       - Token: []
       - AccessToken: []
       parameters:
-      - $ref: '#/components/parameters/OwnerQueryParam'
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       - name: id
         in: path
         required: true
@@ -15199,14 +15039,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Contract'
+        '400':
+          description: Malformed body or unknown contract.
         '401':
           description: Unauthorized
         '403':
           description: Forbidden (site-admin authorization required)
-        '404':
-          description: Contract not found
-        '422':
-          description: Unprocessable entity (invalid request body)
   /contracts/{id}/document:
     get:
       tags:
@@ -15221,7 +15059,7 @@ paths:
       - Token: []
       - AccessToken: []
       parameters:
-      - $ref: '#/components/parameters/OwnerQueryParam'
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       - name: id
         in: path
         required: true
@@ -15238,12 +15076,12 @@ paths:
               schema:
                 type: string
                 format: uri
+        '400':
+          description: Unknown contract.
         '401':
           description: Unauthorized
         '403':
           description: Forbidden (site-admin authorization required)
-        '404':
-          description: Contract not found
   /contracts/{id}/revoke:
     post:
       tags:
@@ -15257,7 +15095,7 @@ paths:
       - Token: []
       - AccessToken: []
       parameters:
-      - $ref: '#/components/parameters/OwnerQueryParam'
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       - name: id
         in: path
         required: true
@@ -15268,12 +15106,12 @@ paths:
       responses:
         '200':
           description: Contract revoked
+        '400':
+          description: Unknown contract.
         '401':
           description: Unauthorized
         '403':
           description: Forbidden (site-admin authorization required)
-        '404':
-          description: Contract not found
   /contracts/{id}/audit:
     get:
       tags:
@@ -15287,7 +15125,7 @@ paths:
       - Token: []
       - AccessToken: []
       parameters:
-      - $ref: '#/components/parameters/OwnerQueryParam'
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       - name: id
         in: path
         required: true
@@ -15304,12 +15142,12 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ContractAudit'
+        '400':
+          description: Unknown contract.
         '401':
           description: Unauthorized
         '403':
           description: Forbidden (authorization required)
-        '404':
-          description: Contract not found
   /contracts/{id}/clusters/imported/non-associated:
     get:
       tags:
@@ -15323,7 +15161,7 @@ paths:
       - Token: []
       - AccessToken: []
       parameters:
-      - $ref: '#/components/parameters/OwnerQueryParam'
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       - name: id
         in: path
         required: true
@@ -15359,7 +15197,7 @@ paths:
       - Token: []
       - AccessToken: []
       parameters:
-      - $ref: '#/components/parameters/OwnerQueryParam'
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       - name: id
         in: path
         required: true
@@ -15392,7 +15230,7 @@ paths:
       - Token: []
       - AccessToken: []
       parameters:
-      - $ref: '#/components/parameters/OwnerQueryParam'
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       - name: id
         in: path
         required: true
@@ -15423,8 +15261,6 @@ paths:
           description: Unauthorized
         '403':
           description: Forbidden (site-admin authorization required)
-        '422':
-          description: Unprocessable entity (invalid request body)
   /contracts/{id}/clusters/{clusterID}/license:
     get:
       tags:
@@ -15484,7 +15320,7 @@ paths:
       - Token: []
       - AccessToken: []
       parameters:
-      - $ref: '#/components/parameters/OwnerQueryParam'
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       - name: id
         in: path
         required: true
@@ -15519,7 +15355,7 @@ paths:
       - Token: []
       - AccessToken: []
       parameters:
-      - $ref: '#/components/parameters/OwnerQueryParam'
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       - name: id
         in: path
         required: true
@@ -15562,7 +15398,7 @@ paths:
       - Token: []
       - AccessToken: []
       parameters:
-      - $ref: '#/components/parameters/OwnerQueryParam'
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       - name: id
         in: path
         required: true
@@ -15586,12 +15422,12 @@ paths:
       responses:
         '200':
           description: Cluster name updated
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
         '403':
           description: Forbidden (site-admin authorization required)
-        '422':
-          description: Unprocessable entity (invalid request body)
   /contracts/{id}/clusters/{ccID}/tags:
     patch:
       tags:
@@ -15606,7 +15442,7 @@ paths:
       - Token: []
       - AccessToken: []
       parameters:
-      - $ref: '#/components/parameters/OwnerQueryParam'
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       - name: id
         in: path
         required: true
@@ -15630,12 +15466,12 @@ paths:
       responses:
         '200':
           description: Cluster tags updated
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
         '403':
           description: Forbidden (site-admin authorization required)
-        '422':
-          description: Unprocessable entity (invalid request body)
   /contracts/available_products:
     get:
       tags:
@@ -15650,7 +15486,7 @@ paths:
       - Token: []
       - AccessToken: []
       parameters:
-      - $ref: '#/components/parameters/OwnerQueryParam'
+      - $ref: '#/components/parameters/orgnameQueryRequired'
       responses:
         '200':
           description: Map of product alias to plan info
@@ -15660,6 +15496,8 @@ paths:
                 type: object
                 additionalProperties:
                   $ref: '#/components/schemas/PlanInfo'
+        '400':
+          description: Missing `org`.
         '401':
           description: Unauthorized
         '403':
@@ -15747,8 +15585,6 @@ paths:
           description: Unauthorized
         '403':
           description: Forbidden
-        '422':
-          description: Unprocessable entity (invalid request body)
   /user/contracts/active/associated-with/clusters/{clusterID}:
     get:
       tags:
@@ -15924,12 +15760,12 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ContractClusterStatus'
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
         '403':
           description: Forbidden
-        '422':
-          description: Unprocessable entity (invalid request body)
         '500':
           description: Internal server error
   /user/contracts/{id}:
@@ -15960,12 +15796,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Contract'
+        '400':
+          description: Unknown contract.
         '401':
           description: Unauthorized
         '403':
           description: Forbidden
-        '404':
-          description: Contract not found
   /user/contracts/{id}/document:
     get:
       tags:
@@ -15996,12 +15832,12 @@ paths:
               schema:
                 type: string
                 format: uri
+        '400':
+          description: Unknown contract.
         '401':
           description: Unauthorized
         '403':
           description: Forbidden
-        '404':
-          description: Contract not found
   /user/contracts/{id}/audit:
     get:
       tags:
@@ -16032,6 +15868,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ContractAudit'
+        '400':
+          description: Unknown contract.
         '401':
           description: Unauthorized
         '403':
@@ -16077,8 +15915,6 @@ paths:
           description: Unauthorized
         '403':
           description: Forbidden
-        '422':
-          description: Unprocessable entity (invalid request body)
   /user/contracts/{id}/clusters/imported/non-associated:
     get:
       tags:
@@ -16191,8 +16027,6 @@ paths:
           description: Unauthorized
         '403':
           description: Forbidden
-        '422':
-          description: Unprocessable entity (invalid request body)
   /user/contracts/{id}/clusters/{clusterID}/license:
     get:
       tags:
@@ -16228,6 +16062,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/License'
+        '400':
+          description: Unknown contract.
         '401':
           description: Unauthorized
         '403':
@@ -16304,12 +16140,12 @@ paths:
       responses:
         '200':
           description: Cluster name updated
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
         '403':
           description: Forbidden
-        '422':
-          description: Unprocessable entity (invalid request body)
   /user/contracts/{id}/clusters/{ccID}/tags:
     patch:
       tags:
@@ -16347,12 +16183,12 @@ paths:
       responses:
         '200':
           description: Cluster tags updated
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
         '403':
           description: Forbidden
-        '422':
-          description: Unprocessable entity (invalid request body)
   /user/contracts/{id}/clusters/{ccID}/issue-license:
     post:
       tags:
@@ -16425,12 +16261,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/K8sObject'
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
         '403':
           description: Forbidden
-        '422':
-          description: Unprocessable entity (invalid request body)
         '500':
           description: Internal server error
   /register:
@@ -16457,8 +16293,6 @@ paths:
           description: Bad request (empty features or unregistered cluster-uid)
         '403':
           description: Registration not supported for this deployment type
-        '422':
-          description: Unprocessable entity (invalid request body or license)
         '500':
           description: Internal server error (license verification or user creation failed)
   /license/issue:
@@ -16486,14 +16320,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/License'
+        '400':
+          description: Malformed request body.
         '401':
           description: Unauthorized
         '403':
           description: Forbidden (contract quota exceeded)
         '405':
           description: Contract invalid (revoked or expired)
-        '422':
-          description: Unprocessable entity (invalid request body)
         '500':
           description: Internal server error
   /dashboard/users:
@@ -17258,8 +17092,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '409':
           description: An overlapping system outage entry already exists.
-        '422':
-          $ref: '#/components/responses/ValidationError'
   /dashboard/system-outages/report:
     get:
       tags:
@@ -18896,8 +18728,6 @@ paths:
           description: Authentication required.
         '403':
           description: Site-admin privileges required.
-        '422':
-          description: Unprocessable request body.
         '500':
           description: Failed to report usage to AWS, or an unmapped AWS error code was returned.
           content:
@@ -18950,12 +18780,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/K8sObject'
+        '400':
+          description: Malformed request body.
         '401':
           description: Authentication required.
         '403':
           description: Site-admin privileges required.
-        '422':
-          description: Unprocessable request body.
         '500':
           description: Failed to report usage to GCP Service Control.
   /proxy/metered-billing/marketplaces/gcp/check/readiness:
@@ -20639,6 +20469,22 @@ components:
       description: Organization slug the permission is checked against.
       schema:
         type: string
+    currentPassword:
+      name: X-Current-Password
+      in: header
+      required: false
+      description: The caller's current password. Required, except with HTTP Basic (username and password)
+        or, in a browser session, for an account that has no password.
+      schema:
+        type: string
+    currentPasswordForWindow:
+      name: X-Current-Password
+      in: header
+      required: false
+      description: The caller's current password. Needed only if the platform sets a re-authentication
+        window and the caller did not sign in within it.
+      schema:
+        type: string
     OwnerQueryParam:
       name: org
       in: query
@@ -20859,6 +20705,23 @@ components:
           type: array
           items:
             type: string
+    RancherTokenInput:
+      type: object
+      description: A Rancher API key.
+      properties:
+        accessKeyID:
+          type: string
+        secretAccessKey:
+          type: string
+    AdminUpdatePasswordParams:
+      type: object
+      required:
+      - password
+      properties:
+        password:
+          type: string
+          minLength: 6
+          maxLength: 255
     AccessToken:
       type: object
       description: An API access token (structs.AccessToken).
@@ -21716,22 +21579,10 @@ components:
           type: boolean
         isSyncEnabled:
           type: boolean
-        smtpAuth:
-          type: string
-        smtpHost:
-          type: string
-        smtpPort:
-          type: integer
-        allowedDomains:
-          type: string
         securityProtocol:
           type: integer
-        tls:
-          type: boolean
         skipVerify:
           type: boolean
-        pamServiceName:
-          type: string
         oauth2Provider:
           type: string
         oauth2Key:
@@ -22489,6 +22340,9 @@ components:
           type: array
           items:
             type: string
+        deployArgoCD:
+          type: boolean
+          description: Label the accepted clusters so that Argo CD is deployed on them.
     ClusterSetOptions:
       type: object
       description: Options identifying clusters and a cluster set.
@@ -23110,10 +22964,12 @@ components:
     UpgradeOptions:
       type: object
       description: Multipart form options for triggering an KubeDB Platform upgrade (upgrader.UpgradeOptions).
+      required:
+      - valuesFile
       properties:
         version:
           type: string
-          description: Target upgrade version. May be overridden by an `installerVersion` field in the
+          description: Target upgrade version. Required unless overridden by an `installerVersion` field in the
             uploaded values file.
         valuesFile:
           type: string
@@ -23133,6 +22989,9 @@ components:
           type: array
           items:
             type: string
+        tenantOrgID:
+          type: string
+          description: Set by a self-hosted platform that forwards the request for one of its tenant organizations.
     AddContractParams:
       type: object
       description: Parameters for creating a contract. Submitted as multipart/form-data so an optional
@@ -23191,6 +23050,9 @@ components:
         restrictions:
           type: string
           description: JSON-encoded restrictions data.
+        passthroughLicenseAllowed:
+          type: boolean
+          description: Whether the contract may be used to license tenant organizations of a self-hosted platform.
     Contract:
       type: object
       description: A licensing contract. Used both as request body (multipart/form-data on update/extend)
@@ -23257,6 +23119,9 @@ components:
           type: integer
           format: int64
           nullable: true
+        passthroughLicenseAllowed:
+          type: boolean
+          description: Whether the contract may be used to license tenant organizations of a self-hosted platform.
     ContractEmail:
       type: object
       description: Contract email recipient groups. For subfields, set values against the subfield name
@@ -23428,6 +23293,16 @@ components:
             $ref: '#/components/schemas/ContractFeatures'
         error:
           type: string
+        latestLicense:
+          type: object
+          properties:
+            id:
+              type: string
+            plan:
+              type: string
+            expiresAt:
+              type: integer
+              format: int64
     PatchUserContractClusterName:
       type: object
       description: New display name for a contract cluster.
@@ -23787,6 +23662,9 @@ components:
         lastReceivedAt:
           type: integer
           format: int64
+        licenseProxyVersion:
+          type: string
+          description: license-proxyserver version on the latest license.
     EventsReport:
       type: object
       description: Aggregated events history report for a resource.

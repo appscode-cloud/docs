@@ -29,6 +29,7 @@ The Feature Sets grid on the Cluster Overview page shows all available product m
 | **Opscenter Core** *(Required)* | Core platform capabilities — must be installed first. All other Feature Sets depend on it. |
 | **Backup & Recovery** | Scheduled backup and recovery for Kubernetes-native applications using KubeStash (Stash 2.0). |
 | **Cluster API AWS (CAPA)** | Lifecycle management tools for clusters running on AWS via the Cluster API. |
+| **Cluster API Azure (CAPZ)** | Lifecycle management tools for clusters running on Azure via the Cluster API. |
 | **Cluster API GCP (CAPG)** | Lifecycle management tools for clusters running on GCP via the Cluster API. |
 | **Cluster Management** | Cluster provisioning and management tools. |
 | **Cost Management** | Measure and allocate infrastructure and container resource costs. |
@@ -55,7 +56,7 @@ Once you have enabled some Feature Sets, the Cluster Overview grid reflects the 
 
 ## Feature Set: Backup & Recovery
 
-**Backup & Recovery** enables scheduled backup and recovery for Kubernetes-native applications using KubeStash (formerly Stash). It consists of three components: **Stash 2.0** (aka KubeStash), **Stash Presets**, and **Stash**.
+**Backup & Recovery** enables scheduled backup and recovery for Kubernetes-native applications using KubeStash (formerly Stash). It includes **Stash 2.0** (aka KubeStash), **KubeStash Opscenter**, **Stash Presets**, **Stash**, and **Stash Opscenter**.
 
 ### Step 1 — Open the Backup & Recovery Feature Set Page
 

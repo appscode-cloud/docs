@@ -17,7 +17,7 @@ section_menu_id: guides
 
 ![Delete Account](../images/delete-account.png)
 
-This guide provides step-by-step instructions for permanently removing your personal account from the KubeDB Platform.
+This guide provides step-by-step instructions for deleting your personal account from the KubeDB Platform. You must leave all organizations before you can delete your account.
 
 1. **Navigate to Account Settings:**
    - Log in to your account.
@@ -42,4 +42,4 @@ This guide provides step-by-step instructions for permanently removing your pers
 
 4. **Confirm Deletion:**
    - Once your password is entered, click the red **Confirm Deletion** button.
-   - The account will be immediately and permanently removed from the system.
+   - The account is deactivated immediately, and its data, such as tokens and imported clusters, is deleted. A site administrator can reactivate the account itself from **Deleted Accounts**, but not the deleted data.

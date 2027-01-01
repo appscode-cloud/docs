@@ -31,8 +31,8 @@ When **SystemReplication** is selected:
 | Field | Description |
 |---|---|
 | **Number of Replicas** | Number of HANA nodes. Required. |
-| **Replication Mode** | `logreplay`, `delta_datashipping`, or `logreplay_readaccess`. |
-| **Operation Mode** | The system replication operation mode. |
+| **Replication Mode** | `sync`, `syncmem`, `async`, or `fullsync`. |
+| **Operation Mode** | `logreplay`, `delta_datashipping`, or `logreplay_readaccess`. |
 
 ## Create a SAP HANA Database
 

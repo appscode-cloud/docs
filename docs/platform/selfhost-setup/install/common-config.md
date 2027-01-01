@@ -77,7 +77,7 @@ Configure NATS, which is used as the internal messaging system for the platform.
 
     * **Node Selector:** Specify the node label (Key and Value) to control where NATS will be scheduled.
   * **Ingress:** Use this option to expose NATS externally via an ingress controller.
-**Replicas:** For production, ensure at least 1 replica is active (consider 3 for high availability).
+**Replicas:** `1` or `3`. Use `3` for high availability.
 **Resources:** Configure CPU Requests, CPU Limits, Memory Request and  Memory Limit
 
 <br/>
@@ -144,11 +144,11 @@ aws ec2 describe-subnets --filters "Name=vpc-id,Values=$(aws eks describe-cluste
 
 **Subnet IDs:** Make sure you have added the allocation id of Target IP as well. Run the following command to create EIP Allocation IDs `aws ec2 allocate-address --region <region>`
 
-**EIP Allocation IDs:** Give EIP allocation IDs for your public subnets.
+**EIP Allocation IDs:** Give EIP allocation IDs for your public subnets, exactly one for each subnet ID.
 
 ## Domain White List and Proxy Servers
 
-* Add domain one by one for whitelisting
+* Add domain one by one for whitelisting. Each domain must have an MX record, or the installer is rejected
 * **Proxy Servers:** If you have proxy servers then put **HTTP Proxy**, **HTTPS Proxy** and **No Proxy**
 * Put Login and Logout URL for your app
 

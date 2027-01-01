@@ -25,7 +25,7 @@ Go to **SITE ADMINISTRATION > User Accounts** to see the full list of registered
 
 - **Total Count:** The page header shows the total number of registered users (e.g., Total: 97).
 - **User Details:** Each row shows the user's ID, username, email, activation status, admin status, creation date, and last sign-in.
-- **Actions:** Each user has **Edit** and **Delete** buttons. Use **Delete** to move a user to [Deleted Accounts](../delete-account.md), or **Edit** to update their details.
+- **Actions:** Each user has **Edit** and **Delete** buttons. Use **Delete** to move a user to [Deleted Accounts](../delete-account.md), or **Edit** to update their details. A user who belongs to an organization cannot be deleted; remove them from it first.
 - **Create:** Click **Create User Account** in the top right to add a new user.
 
 ## 2. Create a New User Account

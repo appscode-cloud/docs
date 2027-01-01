@@ -318,9 +318,10 @@ Public sign-in with username and password.
 | `remember` | boolean | no | Persist the session across browser restarts. |
 
 **Response:** `200 OK` with no body (session cookies set). Other statuses: `400`
-missing or invalid CSRF token, `403` cross-site `Origin`,
-`404` user does not exist, `405` login prohibited / user inactive / 2FA enabled,
-`409` email already in use, `422` validation error.
+malformed body, or missing or invalid CSRF token, `403` cross-site `Origin`, `404` sign-in
+refused (unknown user, wrong password, inactive or prohibited account, or an organization
+that requires single sign-on; the answer does not say which), `405` a second factor (2FA or
+security key) is enrolled, `429` too many attempts.
 
 ---
 

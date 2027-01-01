@@ -120,7 +120,7 @@ Create an OCM user with cluster / cluster-set permissions.
 | `importCluster` | boolean | No | Whether the user may import clusters. |
 | `clientOrg` | boolean | No | Whether the user belongs to a client organization. |
 
-- **Response:** `200` — OCM user created. `422` on validation error.
+- **Response:** `200` — OCM user created. `400` on validation error.
 
 ### GET /clusters/{owner}/{cluster}/user/{id}
 
@@ -184,7 +184,7 @@ Update an OCM user's permissions (replaces the user's permission set).
 - **Auth:** token. Authorizes against `owner`/`cluster`.
 - **Path parameters:** `owner`, `cluster`, `id`.
 - **Request body:** `UserOptions` (see `user/create` above).
-- **Response:** `200` — user permissions updated. `422` on validation error.
+- **Response:** `200` — user permissions updated. `400` on validation error.
 
 ### POST /clusters/{owner}/{cluster}/user/{id}/remove
 
@@ -208,7 +208,7 @@ Remove specific permissions from an OCM user (without deleting the user).
 | `namespaceScopedResources` | NamespacedName[] | No | Namespace-scoped grants to remove. Each is `{ "Namespace": ..., "Name": ... }` (capitalized keys — the source struct has no JSON tags). |
 | `clusterScopedResources` | string[] | No | Cluster-scoped (cluster / cluster-set) names to remove. |
 
-- **Response:** `200` — permissions removed from the user. `422` on validation error.
+- **Response:** `200` — permissions removed from the user. `400` on validation error.
 
 ### DELETE /clusters/{owner}/{cluster}/user/{id}/delete
 

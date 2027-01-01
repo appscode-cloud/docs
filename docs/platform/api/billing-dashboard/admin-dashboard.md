@@ -273,7 +273,8 @@ Lists reported licensed products for the given user/cluster/license.
     "licenseID": "<license-id>",
     "productName": "kube-db",
     "firstReceivedAt": 1700000000,
-    "lastReceivedAt": 1718000000
+    "lastReceivedAt": 1718000000,
+    "licenseProxyVersion": "<version>"
   }
 ]
 ```
@@ -460,7 +461,7 @@ Records a system-outage window for an account/cluster.
 
 - **Response:** `201 Created` — the stored `SystemOutageApiForm` (fields as above
   plus a server-assigned `id`, `accountID`, and `createdAt`). `409` if an
-  overlapping entry already exists; `422` on validation failure.
+  overlapping entry already exists; `400` on validation failure.
 
 ### GET /dashboard/system-outages/report
 

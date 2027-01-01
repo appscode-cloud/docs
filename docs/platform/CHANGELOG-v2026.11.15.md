@@ -22,6 +22,9 @@ aliases:
 
 ### [v2026.11.15](https://github.com/appscode-cloud/b3/releases/tag/v2026.11.15)
 
+- [7b650573](https://github.com/appscode-cloud/b3/commit/7b650573ac) Fix password migrations on databases missing newer ac_user columns (#1823)
+- [222b86c2](https://github.com/appscode-cloud/b3/commit/222b86c2d9) akp.dbaas.v2: a database says which availability zone it runs in (#1824)
+- [2bf868e3](https://github.com/appscode-cloud/b3/commit/2bf868e374) akp.dbaas.v2: a database without a disk has no storage (#1821)
 - [79d3b93a](https://github.com/appscode-cloud/b3/commit/79d3b93af0) Ask OpenFGA about a scoped API token as well as its owner (#1818)
 - [c0d8369b](https://github.com/appscode-cloud/b3/commit/c0d8369b2f) Upgrade ace-cache Redis to 7.2.17 during upgrade (#1820)
 - [95a5ca5f](https://github.com/appscode-cloud/b3/commit/95a5ca5f15) Bind system outage list filters as query parameters (#1819)

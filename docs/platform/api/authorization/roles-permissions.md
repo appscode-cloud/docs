@@ -157,8 +157,8 @@ per requested identifier.
 ]
 ```
 
-`400` for an invalid object type/ID in any element, `401` unauthenticated, `403`
-forbidden, `422` for a malformed body.
+`400` for a malformed body or an invalid object type/ID in any element, `401`
+unauthenticated, `403` forbidden.
 
 ---
 
@@ -297,12 +297,12 @@ Creates a custom role.
 
 Each `PermissionInput` has a `namespace` (a `PermissionNamespace` value) and an
 `action`; use the pairs returned by
-[available_permissions](#get-authzrolesavailablepermissions).
+[available_permissions](#get-authzrolesavailable_permissions).
 
 **Response:** `201 Created` — the created `RoleResponse` (same shape as the list
 entry above, with server-assigned `id`, `owner_id`, and timestamps). `400`
 invalid request, `401` unauthenticated, `403` forbidden (missing
-`create_role:org`), `422` validation error.
+`create_role:org`).
 
 ### GET /authz/roles/{id}
 
@@ -374,8 +374,7 @@ replace the current values).
 | `teamIDs` | array of integer (int64) | no | Replacement team assignments. |
 
 **Response:** `200 OK` — the updated `RoleResponse`. `400` invalid request, `401`
-unauthenticated, `403` forbidden (missing `edit:role`), `404` role not found,
-`422` validation error.
+unauthenticated, `403` forbidden (missing `edit:role`), `404` role not found.
 
 ### DELETE /authz/roles/{id}
 

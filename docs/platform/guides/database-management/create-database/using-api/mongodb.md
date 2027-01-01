@@ -1040,7 +1040,7 @@ curl -sk "$BASE_URL/helm/packageview/values" \
 }
 ```
 
-Fields like `spec.admin.databases.MongoDB.versions.default` and `spec.storageClasses` come
+Fields like `spec.admin.databases.MongoDB.versions.default` and `spec.admin.storageClasses` come
 back empty/null — the defaults don't pick a version or storage class for you. Set your
 preferred values in these fields (version, storage class, mode, replicas, resources,
 storage size) before passing the config to call 2.
@@ -1077,6 +1077,7 @@ The `form` mixes two kinds of fields — get them straight before editing:
 | `spec.replicaSet.replicas` / `.name` | Replica count / replica set name — used when `spec.mode: Replicaset` |
 | `spec.shardTopology.{shard,configServer,mongos}` | Per-component replicas/persistence/podResources — used when `spec.mode: Sharded`, instead of `spec.replicaSet` |
 | `spec.podResources.resources.requests` / `.limits` | CPU/memory per node |
+| `spec.deletionPolicy` | What is removed when the database is deleted. The form default is `WipeOut`, which also deletes the volumes and backup data. See [Common Steps](../../common-steps.md) |
 | `spec.persistence.size` | Storage size per PVC (combines with `spec.admin.storageClasses.default` for the actual storage class) |
 | `spec.backup.kubestash.{schedule,storageRef,retentionPolicy,encryptionSecret}` | Backup schedule/storage/retention — only applied when `spec.admin.backup.enable.default: true`; becomes the `BackupConfiguration` manifest (`resources.coreKubestashComBackupConfiguration`) in calls 2/3 |
 | `spec.archiverName` | Name of an `Archiver` object to reference for continuous archiving — only used when `spec.admin.archiver.enable.default: true` |
@@ -1091,7 +1092,7 @@ The `form` mixes two kinds of fields — get them straight before editing:
 
 ## 2. Render the Values Model (Dry-Run)
 
-Take the `form` object from call 1, fill in your choices, and submit it here. No database
+Take the full response from call 1 (`form`, `metadata` and `spec`), fill in your choices, and submit it here. No database
 is created yet — this only validates and renders the config.
 
 ```bash
@@ -1100,7 +1101,7 @@ curl -sk -X PUT "$BASE_URL/helm/options/model" \
   --data-binary @request-model.json
 ```
 
-**Full request body** (`request-model.json` — same `form` as call 1's response, with
+**Full request body** (`request-model.json` — same shape as call 1's response, with
 `metadata.release.name`, `spec.mode`, `spec.replicaSet`, `spec.podResources`,
 `spec.persistence`, and `spec.admin.databases.MongoDB.versions.default` filled in):
 
@@ -3335,8 +3336,8 @@ The applied manifests:
 - `catalogAppscodeComMongoDBBinding` — service binding for the UI
 - `coreKubestashComBackupConfiguration` — backup schedule/config
 
-A `200` response means the database (and its autoscaler/binding/backup config) has been
-created. Confirm with:
+A `200` response means the request was accepted. The database (and its autoscaler/binding/backup config) is
+created in the background. Confirm with:
 
 ```bash
 curl -sk "$BASE_URL/proxy/kubedb.com/v1alpha2/namespaces/demo/mongodbs/mgc" \

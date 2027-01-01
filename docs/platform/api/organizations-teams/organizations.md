@@ -531,21 +531,19 @@ organization must be of Rancher origin.
 |---|---|---|
 | `orgname` | string | Organization slug. |
 
-**Request body** (`AccessToken`):
+**Request body** (`RancherTokenInput`):
 
 ```json
 {
-  "name": "rancher-sync",
-  "sha1": "<rancher-access-key>"
+  "accessKeyID": "<access-key-id>",
+  "secretAccessKey": "<secret-access-key>"
 }
 ```
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `id` | integer (int64) | no | Token ID. |
-| `name` | string | no | Token name. |
-| `sha1` | string | no | The plaintext access key. |
-| `token_last_eight` | string | no | Last eight characters of the token. |
+| `accessKeyID` | string | yes | Rancher access key ID. |
+| `secretAccessKey` | string | yes | Rancher secret access key. |
 
 **Response:** `200 OK` (`ApiResponseMessage`):
 
@@ -597,7 +595,7 @@ Delete the organization's Rancher synchronization token.
 |---|---|---|
 | `orgname` | string | Organization slug. |
 
-**Request body** (`AccessToken`): same as `POST /orgs/{orgname}/rancher/sync-token`.
+**Request body** (`RancherTokenInput`): same as `POST /orgs/{orgname}/rancher/sync-token`.
 
 **Response:** `200 OK` on success.
 

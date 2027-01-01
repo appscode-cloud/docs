@@ -105,7 +105,7 @@ Set up a self-hosted installer for your environment.
 
 Create a new cluster and import it as a spoke, choosing the **Observability
 Cluster** cluster profile during import. See
-[Import Observability Cluster](add-cluster/import-observability-cluster.md) for
+[Import Observability Cluster](../add-cluster/import-observability-cluster.md) for
 details.
 
 ### Use the Hub as the Monitoring Cluster
@@ -120,8 +120,8 @@ monitoring on the hub instead:
    **Enabled**, and **Telemetry stack** and **Tenant** appear in the sidebar.
 
 This installs the missing ones of these features on the hub: `config-syncer`,
-`thanos-operator`, `prom-label-proxy`, and `tenant-operator`. It does not create
-a TelemetryStack, so continue with the steps below on the hub. For the
+`thanos-operator`, `prom-label-proxy`, and `tenant-operator`, along with any
+missing prerequisites. It does not create a TelemetryStack, so continue with the steps below on the hub. For the
 VictoriaMetrics or VictoriaLogs backend, also enable the **VictoriaMetrics
 Operator** feature.
 
@@ -339,7 +339,7 @@ retention. VictoriaLogs always uses one instance for each retention.
 
 Enable the OpenTelemetry feature on each spoke cluster you want to monitor —
 either during import or on an existing spoke. See
-[Import Observability Cluster](add-cluster/import-observability-cluster.md#enable-the-opentelemetry-feature-on-a-spoke-cluster).
+[Import Observability Cluster](../add-cluster/import-observability-cluster.md#enable-the-opentelemetry-feature-on-a-spoke-cluster).
 
 ## Step 7: Create a Client Organization
 

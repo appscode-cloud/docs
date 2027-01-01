@@ -111,12 +111,12 @@ The **Deletion Policy** dropdown controls what happens to the resources when the
 
 | Option | Behaviour |
 |---|---|
-| **Delete** | Deletes pods and services but retains the PersistentVolumeClaims. |
-| **Halt** | Stops the database without deleting resources. Can be resumed later. |
-| **WipeOut** | Deletes all resources including PersistentVolumeClaims. All data is permanently removed. |
+| **Delete** | Deletes the pods, services and PersistentVolumeClaims. Backup data is kept. |
+| **Halt** | Deletes the pods and services but keeps the PersistentVolumeClaims and backup data. |
+| **WipeOut** | Deletes the pods, services, PersistentVolumeClaims and backup data. All data is permanently removed. |
 | **DoNotTerminate** | Prevents deletion until the policy is changed. |
 
-> **Warning:** **WipeOut** permanently destroys all data. Ensure you have a valid backup before selecting this policy.
+> **Warning:** **WipeOut** permanently destroys all data, including the backups. **Delete** also removes the database volumes, so make sure you have a valid backup before you delete a database with that policy.
 
 ### 5.3 - Authentication Credentials
 

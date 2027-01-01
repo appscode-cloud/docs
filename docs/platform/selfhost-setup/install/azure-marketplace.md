@@ -145,4 +145,4 @@ You can monitor the deployment progress through the **Managed Resource Group's**
 
 ### 12. Explore the Deployed Platform
 
-Once deployed, access the **KubeDB Platform** using the specified domain. Log in with the admin account credentials provided during the creation process.
+Once deployed, access the **KubeDB Platform** using its IP address. Log in with the admin account credentials provided during the creation process.

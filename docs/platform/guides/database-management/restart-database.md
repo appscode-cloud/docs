@@ -31,7 +31,7 @@ Select **Restart** from the **Operations** section in the left sidebar. The **Re
 
 Expand the **OpsRequest Options** panel to configure the restart operation.
 
-1. **Timeout:** Specify the maximum time allowed for the restart to complete. Use formats like `30sec`, `1min`, or `2h`. Defaults to `1h` if left unchanged.
+1. **Timeout:** Specify the maximum time allowed for the restart to complete. Use formats like `30s`, `1m`, or `2h`. Defaults to `1h` if left unchanged.
 1. **Apply:** Choose when the OpsRequest should be applied:
    - **IfReady** — The restart will only be applied if the database is in a ready state. This is the recommended option.
    - **Always** — The OpsRequest will be applied regardless of the database's current state.

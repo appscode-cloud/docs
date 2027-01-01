@@ -22,8 +22,12 @@ render them into a full values model (dry-run), then submit to create the databa
 
 ## Before You Start
 
+> **Applies to `v1_only` and `dual`.** In `v2_only`, the default [sign-in mode](../../../../../selfhost-setup/install/sign-in-modes.md) for new self-hosted installers, the `/helm/...` routes used here return `404`.
+
 - **Base URL**: `https://<your-host>/api/v1/clusters/<org>/<cluster>`
-- **Auth**: every call needs your session cookie and CSRF token:
+- **Auth**: send a [personal access token](../../../../account-management/access-tokens.md) as
+  `-H "Authorization: token <your-token>"`. The examples in this guide use a browser session
+  instead, which needs both the session cookie and the CSRF token:
   ```
   -H "Cookie: <your-session-cookie>"
   -H "x-csrf-token: <your-csrf-token>"
@@ -44,7 +48,7 @@ editable database config lives under the top-level `spec`, not under `form`. Fie
 available versions and storage classes usually come back empty — set your preferred values
 before moving to call 2.
 
-Call 2 takes the `form` object from call 1 with your choices filled in (name, namespace,
+Call 2 takes the full response from call 1 (`form`, `metadata` and `spec`) with your choices filled in (name, namespace,
 version, mode, replicas, resources, storage, etc.) and renders it into the full set of
 Kubernetes manifests that would be applied — without creating anything. The response's
 `resources` map (e.g. `resources.kubedbCom<Engine>`) is exactly what call 3 will apply, so
@@ -52,8 +56,8 @@ this is the point to verify your configuration before submitting.
 
 Call 3 takes the same `form`/`metadata` plus the rendered `resources` map from call 2 and
 submits it via `?response-id=<uuid>` (any client-generated UUID, used only to correlate the
-request with a progress stream). A `200` response means the database — and its
-autoscaler/binding/backup config — has been created.
+request with a progress stream). A `200` response means the request was
+accepted. The database and its autoscaler/binding/backup config are created in the background.
 
 ## Supported Engines
 

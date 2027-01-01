@@ -229,6 +229,8 @@ List the authenticated user's email addresses.
 Add one or more email addresses.
 
 - **Auth:** Token.
+- **Header:** `X-Current-Password` — your current password. Required, except with HTTP Basic
+  (username and password) or, in a browser session, for an account that has no password.
 
 **Request body:** `CreateEmailOption`.
 
@@ -242,7 +244,8 @@ Add one or more email addresses.
 |-------|------|----------|-------------|
 | `emails` | array of string | yes | Email addresses to add. |
 
-**Response:** `201 Created` — the updated array of `Email` objects.
+**Response:** `201 Created` — the updated array of `Email` objects. `403` missing or wrong
+current password, `429` too many attempts.
 
 ### DELETE /user/emails
 

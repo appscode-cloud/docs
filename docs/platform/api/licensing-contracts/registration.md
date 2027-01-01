@@ -52,9 +52,8 @@ for the deployment type.
 
 | Status | Meaning |
 |---|---|
-| `400` | Bad request (empty `features` or unregistered `clusterUID`). |
+| `400` | Bad request (malformed body, empty `features` or unregistered `clusterUID`). |
 | `403` | Registration not supported for this deployment type. |
-| `422` | Unprocessable entity (invalid request body or license). |
 | `500` | License verification or user creation failed. |
 
 ```bash
@@ -85,6 +84,7 @@ Issue a license for the caller's cluster/product based on the caller's active co
 |---|---|---|---|
 | `cluster` | string | no | Cluster UUID the license is issued for. |
 | `features` | array of string | no | Features to include on the license. |
+| `tenantOrgID` | string | no | Set by a self-hosted platform that forwards the request for one of its tenant organizations. |
 
 **Response:** `200 OK` — the issued license.
 
@@ -104,10 +104,10 @@ certificate bytes (base64-encoded in JSON). Error responses:
 
 | Status | Meaning |
 |---|---|
+| `400` | Bad request (malformed body). |
 | `401` | Unauthorized. |
 | `403` | Forbidden (contract quota exceeded). |
 | `405` | Contract invalid (revoked or expired). |
-| `422` | Unprocessable entity (invalid request body). |
 | `500` | Internal server error. |
 
 ```bash
@@ -149,5 +149,5 @@ otherwise an **online** installer.
 
 **Response:** `200 OK` — a dynamic JSON object (`map[string]any`) containing the
 generated YAML / Helm 3 installer scripts (free-form object; keys depend on the
-installer flavor). Error responses: `401` Unauthorized, `403` Forbidden, `422`
-Unprocessable entity, `500` Internal server error.
+installer flavor). Error responses: `400` Bad request, `401` Unauthorized, `403`
+Forbidden, `500` Internal server error.

@@ -206,7 +206,7 @@ resulting installer metadata.
   ```
 
 - **Response `200`:** [`InstallerMetadata`](#installermetadata) for the generated installer.
-- **Errors:** `401` unauthorized, `403` missing `create_installers`, `422` invalid body,
+- **Errors:** `400` invalid body, `401` unauthorized, `403` missing `create_installers`,
   `500` server error.
 
 > Not verified live (POST — mutating call not issued against the platform).
@@ -220,7 +220,7 @@ returns the resulting installer metadata.
 - **Query parameters:** `org` (string, required).
 - **Request body:** a free-form `AceOptionsSpec` object (same shape as `generate`).
 - **Response `200`:** [`InstallerMetadata`](#installermetadata).
-- **Errors:** `401`, `403` missing `import_installers`, `422` invalid body, `500`.
+- **Errors:** `400` invalid body, `401`, `403` missing `import_installers`, `500`.
 
 > Not verified live (POST — mutating call not issued against the platform).
 
@@ -370,8 +370,8 @@ Reconfigures an existing installer using the supplied `AceOptionsSpec` options.
 
 - **Request body:** a free-form `AceOptionsSpec` object (same shape as `generate`).
 - **Response `200`:** [`InstallerMetadata`](#installermetadata).
-- **Errors:** `400` invalid `installerOps` or installer mismatch, `401`,
-  `403` missing `reconfigure_installers`, `422` invalid body, `500`.
+- **Errors:** `400` invalid body, invalid `installerOps` or installer mismatch, `401`,
+  `403` missing `reconfigure_installers`, `500`.
 
 > Not verified live (POST — mutating call not issued against the platform).
 

@@ -234,9 +234,8 @@ the client org as owner.
 | `gatewayConfig` / `gatewayConfigRef` | object | no | Inline gateway config or a reference to an existing one (Kubernetes object). |
 | `telemetryParams` | `TelemetryParams` | no | Monitoring cluster and retention periods. |
 
-**Responses:** `200` created · `400` invalid params (e.g. missing Rancher
-management cluster endpoint) · `409` an org with the same name already exists ·
-`422` validation error.
+**Responses:** `200` created · `400` malformed body or invalid params (e.g. missing
+Rancher management cluster endpoint) · `409` an org with the same name already exists.
 
 ---
 
@@ -278,8 +277,8 @@ admins access and setting up namespaces, gateway presets, and telemetry.
 | `gatewayConfig` / `gatewayPresetRef` | object | no | Inline gateway config or a preset reference. |
 | `telemetryParams` | `TelemetryParams` | no | Monitoring cluster and retention periods. |
 
-**Responses:** `200` added · `400` the cluster is already imported for this org ·
-`422` validation error.
+**Responses:** `200` added · `400` malformed body, or the cluster is already
+imported for this org.
 
 ---
 
@@ -315,7 +314,7 @@ namespace and associated hub/spoke resources.
 | `hubClusterUID` | string | yes | Hub cluster UID. |
 | `spokeClusterName` | string | yes | Spoke cluster to remove. |
 
-**Responses:** `200` removal accepted (cleanup runs asynchronously) · `422`
+**Responses:** `200` removal accepted (cleanup runs asynchronously) · `400`
 validation error.
 
 ---

@@ -328,6 +328,8 @@ Then add the service account credentials [here](https://appscode.com/id/{user}/u
 
 ## Google OAuth
 
+> **Applies to `v1_only` and `dual`.** In `v2_only`, `Google OAuth` credentials do not work; use a [Google Cloud](#google-cloud) service account credential instead. On a self-hosted platform, a site administrator must first register the `gcp` application in [External Authentication Sources](../../site-administration/external-authentication-sources.md). See [Sign-in Modes](../../../../selfhost-setup/install/sign-in-modes.md).
+
 Simplest way to access GKE clusters is through creating `Google OAuth` type credential. <br>
 Just head over [here](https://appscode.com/id/{user}/user/settings/credentials/create) and
 - Choose a `Name`

@@ -509,7 +509,7 @@ Check whether a cluster already exists / is importable.
 | basicInfo | object (`BasicInfo`) | No | Cluster basic info (name, displayName, ownerID, managerID, userID, clusterUID, hubClusterID, infraNamespace). |
 | provider | object (`ProviderOptions`) | No | Provider details (name, credential, eksAuthMode `IRSA`/`PodIdentity`, clusterID, project, region, resourceGroup, kubeConfig). |
 
-**Response:** `200` — a `ClusterInfo` describing existence / import status. `422` for an
+**Response:** `200` — a `ClusterInfo` describing existence / import status. `400` for an
 invalid body.
 
 ---
@@ -585,7 +585,7 @@ Validate cluster import options.
 | clusterMetadata | object (`ClusterMetadata`) | Detected cluster metadata. |
 | monitoringClusterList | string[] | Candidate monitoring clusters. |
 
-`422` for an invalid body.
+`400` for an invalid body.
 
 ---
 
@@ -604,7 +604,7 @@ Import a cluster.
 **Request body:** an `ImportOptions` object (same schema as
 [`/validate`](#post-clustersv2ownervalidate)).
 
-**Response:** `200` — the imported `ClusterInfo`. `422` for an invalid body.
+**Response:** `200` — the imported `ClusterInfo`. `400` for an invalid body.
 
 ---
 
@@ -644,7 +644,7 @@ Connect (or re-connect) to an already-imported cluster.
 | kubeConfig | string | No | Kubeconfig contents. |
 
 **Response:** `200` — `ClusterInfo` after connecting. `400` if connecting fails (e.g.
-existing user auth on a non-reconnect), `422` for an invalid body.
+existing user auth on a non-reconnect) or the body is invalid.
 
 ---
 
@@ -682,7 +682,7 @@ Remove a cluster and its components.
 | name | string | No | Cluster name. |
 | components | object (`ComponentOptions`) | No | Components to remove. |
 
-**Response:** `200` when the removal task is submitted. `422` for an invalid body.
+**Response:** `200` when the removal task is submitted. `400` for an invalid body.
 
 ---
 
@@ -719,7 +719,7 @@ Reconfigure a cluster's components.
 | configSyncerLicense | string | No | Raw PEM-encoded config-syncer license for the cluster. |
 
 **Response:** `200` — the internal cluster info record (modeled as a generic Kubernetes
-object). `422` for an invalid body.
+object). `400` for an invalid body.
 
 ---
 
@@ -953,7 +953,7 @@ Create a virtual cluster on a host cluster.
 | hubClusterUID | string | No | Hub cluster UID. |
 | hubClusterOwnerID | integer (int64) | No | Hub cluster owner ID. |
 
-**Response:** `200` when the creation task is submitted. `422` for an invalid body.
+**Response:** `200` when the creation task is submitted. `400` for an invalid body.
 
 ---
 
@@ -972,4 +972,4 @@ Import a virtual cluster from a host cluster.
 **Request body:** a `ClusterOptions` object (same schema as
 [`/vcluster/create`](#post-clustersv2ownervclustercreate)).
 
-**Response:** `200` when the import task is submitted. `422` for an invalid body.
+**Response:** `200` when the import task is submitted. `400` for an invalid body.

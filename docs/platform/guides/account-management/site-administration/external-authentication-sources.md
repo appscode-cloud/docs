@@ -13,9 +13,11 @@ section_menu_id: guides
 
 # External Authentication Sources
 
-Site administrators can enable third-party OAuth login providers (such as GitHub, Google, or others) so users can sign in using their existing external accounts.
+Site administrators can register the Google Cloud OAuth application that the platform uses for [`Google OAuth` credentials](../../kubernetes/credentials/#google-oauth), which give access to GKE clusters.
 
-> **Applies to `v1_only` and `dual`.** In `v2_only`, add GitHub, Google and other login providers in Casdoor; this page is not in the menu. A person who signs in through Casdoor must already have a KubeDB Platform account. See [Sign-in Modes](../../../../selfhost-setup/install/sign-in-modes.md).
+This page does not add sign-in providers. To let users sign in with GitHub, Google or another provider, add an OAuth2 source in [Authentication Sources](../authentication-sources.md).
+
+> **Applies to `v1_only` and `dual`.** In `v2_only`, this page is not in the menu, and `Google OAuth` credentials do not work. See [Sign-in Modes](../../../../selfhost-setup/install/sign-in-modes.md).
 
 ## Add an External Authentication Source
 
@@ -23,19 +25,16 @@ Site administrators can enable third-party OAuth login providers (such as GitHub
 
 Go to **SITE ADMINISTRATION > External Authentication Sources** and fill in the form.
 
-- **Provider:** Select or enter the OAuth provider name (e.g., `GitHub`).
-- **Client ID:** The application Client ID obtained from the provider's developer settings (e.g., `0123456789abcdef0123`).
-- **Client Secret:** The Client Secret key from the provider's developer settings.
-- **Callback URL:** The redirect URL that the provider sends users back to after authentication (e.g., `https://your-system-domain.com/login/github/callback`).
-  - This URL must be registered exactly in your provider's OAuth app settings.
+- **Provider:** Enter `gcp`.
+- **Client ID:** The application Client ID of your Google OAuth client.
+- **Client Secret:** The Client Secret of your Google OAuth client.
+- **Callback URL:** The URL that Google sends users back to: `https://<your platform host>/accounts/import/oauth2/gcp/callback`.
+  - This URL must be registered exactly as an authorized redirect URI of the OAuth client.
 
-Click **Add External Authentication** to save and activate the provider.
+Click **Add External Authentication** to save the application.
 
 ## How to Obtain Credentials
 
-Before filling in the form, you must register an OAuth application with your chosen provider:
+Before filling in the form, register an OAuth client with Google: go to **Google Cloud Console > APIs & Services > Credentials > Create OAuth Client ID**.
 
-- **GitHub:** Go to **Settings > Developer settings > OAuth Apps > New OAuth App**.
-- **Google:** Go to **Google Cloud Console > APIs & Services > Credentials > Create OAuth Client ID**.
-
-Copy the generated **Client ID** and **Client Secret** from the provider and paste them into the form above.
+Copy the generated **Client ID** and **Client Secret** from Google and paste them into the form above.

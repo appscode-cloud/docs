@@ -36,7 +36,7 @@ The list page displays all Repository resources configured across your cluster. 
 | **BackupStorage** | The BackupStorage backend this repository uses. |
 | **Target** | The database this repository backs up. |
 | **Size** | Total size of all snapshots in this repository. |
-| **Phase** | Current state of the repository (e.g., `Ready`, `Failed`). |
+| **Phase** | Current state of the repository (e.g., `Ready`, `NotReady`). |
 | **Age** | How long ago the Repository was created. |
 
 ---
@@ -61,7 +61,7 @@ The detail page displays repository metadata and all snapshots stored within it:
 | **Annotations** | Key-value annotations including references and management info. |
 | **UID** | The unique Kubernetes identifier. |
 | **Phase** | Current lifecycle phase (e.g., `Ready`). |
-| **Integrity Status** | Whether the repository passed integrity validation (e.g., `OK`). |
+| **Integrity Status** | Whether the repository passed integrity validation (e.g., `Verified`). |
 | **Last Integrity Check Time** | Timestamp of the most recent integrity verification. |
 
 **Backup Storage** — Reference to the underlying storage backend:
@@ -105,8 +105,8 @@ The detail page displays repository metadata and all snapshots stored within it:
 | **Backend Repository** | The backend-level repository path. |
 | **Creation Timestamp** | When the snapshot was created. |
 | **Deletion Policy** | What happens when the snapshot is deleted. |
-| **Phase** | Status of the snapshot (e.g., `Ready`, `Failed`). |
-| **Verification Status** | Whether the snapshot data is valid (e.g., `OK`). |
+| **Phase** | Status of the snapshot (e.g., `Succeeded`, `Failed`). |
+| **Verification Status** | Whether the snapshot data is valid (e.g., `Verified`). |
 | **Age** | Age of the Snapshot resource. |
 
 ---
