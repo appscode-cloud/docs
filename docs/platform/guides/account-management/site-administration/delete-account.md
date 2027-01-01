@@ -15,6 +15,8 @@ section_menu_id: guides
 
 When a user account is deleted from the **User Accounts** list, it is soft-deleted and moved here. Site administrators can view all deleted accounts and reactivate them if needed.
 
+> **Applies to all sign-in modes.** In `v2_only`, deleting an account also blocks its Casdoor user from signing in, and reactivating the account restores it. See [Sign-in Modes](../../../../selfhost-setup/install/sign-in-modes.md).
+
 ## 1. View Deleted Accounts
 
 ![View Deleted Accounts](../../images/site-admin-deleted-account-1.png)

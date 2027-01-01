@@ -117,7 +117,7 @@ These credentials define the primary super-user and the initial organizational s
 * **System Admin:** In this section, provide the administrator's following information.
   - **Admin Account Display Name:** The display name for the administrator account.
   - **Admin Account Email:** The email address for the administrator account.
-  - **Admin Account Password:** The password for the administrator account. You may manually set a password or leave it blank to allow the system to **auto-generate** a secure administrative password.
+  - **Admin Account Password:** The password for the administrator account. You may manually set a password or leave it blank to allow the system to **auto-generate** a secure administrative password. A password you set yourself must have at least six characters, one number and one special character.
   - **Initial Organization Name:** You can choose what will be the initial organization name for your account
 
 <br/>
@@ -160,7 +160,8 @@ aws ec2 describe-subnets --filters "Name=vpc-id,Values=$(aws eks describe-cluste
 
 Configure how the application is exposed to the internet or your internal network.
 
-* **Ingress & Gateway:** Enable either the **Gateway API** or standard **Ingress**.
+* **Ingress & Gateway:** Enable either the **Gateway API** or standard **Ingress**. The **dual** and **v2 only** sign-in modes require the Gateway API, and new installers default to v2 only. To use standard Ingress alone, choose **v1 only**. See [Sign-in Modes](../sign-in-modes.md).
+* **Console Hostname:** Optional, and available with the Gateway API only. A separate DNS name for the web console (sign-in and UI), for example `console.example.com`. It must be a DNS name, not an IP address. Leave it blank to use the platform's own host. Point the name to the Gateway, and make sure your imported clusters can reach it on port `443`.
 
 <br/>
 

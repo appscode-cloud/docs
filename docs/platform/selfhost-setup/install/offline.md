@@ -93,6 +93,7 @@ When importing other DBaaS clusters into an offline platform, the platform canno
 
 1. Obtain the license for the new cluster from the [AppsCode portal](https://appscode.com) yourself.
 2. Provide that license in the license field while importing the cluster.
+3. If you use the Config Syncer feature on that cluster, also obtain a Config Syncer license and provide it in its own, optional field. The license must be issued for the same cluster and include the `config-syncer-enterprise` feature. Otherwise, leave this field blank.
 
 > [!NOTE]
 > This manual step applies only to offline mode. In online deployments the license is fetched automatically during import.

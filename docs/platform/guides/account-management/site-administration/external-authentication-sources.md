@@ -15,6 +15,8 @@ section_menu_id: guides
 
 Site administrators can enable third-party OAuth login providers (such as GitHub, Google, or others) so users can sign in using their existing external accounts.
 
+> **Applies to `v1_only` and `dual`.** In `v2_only`, add GitHub, Google and other login providers in Casdoor; this page is not in the menu. A person who signs in through Casdoor must already have a KubeDB Platform account. See [Sign-in Modes](../../../../selfhost-setup/install/sign-in-modes.md).
+
 ## Add an External Authentication Source
 
 ![Add External Authentication Source](../../images/external-authentication.png)

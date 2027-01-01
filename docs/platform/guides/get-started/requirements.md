@@ -39,6 +39,10 @@ These are the required connectivities to everything work correctly:
 2. 443  -  Https Ingress port
 3. 4222  -  NATS.io port
 4. 4224  -  s3-proxy service port
+5. 8443  -  Casdoor sign-in page, only when the platform is served on an IP address and uses the dual or v2 only sign-in mode
+
+#### DNS Requirements
+When the platform is served on a domain and uses the dual or v2 only [sign-in mode](../../../selfhost-setup/install/sign-in-modes.md), users' browsers must also reach the Casdoor sign-in page at `casdoor.<your domain>`. If you manage DNS yourself, add a record for it next to the platform's own record.
 
 Here is a sample video on how you can setup KubeDB Platform:
 <iframe width="560" height="315" src="https://www.youtube.com/embed/1diG8qq73f4?si=pisqA3gOrfO1wxlx" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>

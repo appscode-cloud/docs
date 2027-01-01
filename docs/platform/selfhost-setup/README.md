@@ -35,3 +35,8 @@ To get detailed documentation on `Cloud Demo` installer, head over to [Demo Depl
 <br/>
 
 To get detailed documentation on `Self Hosted Production` installer, head over to [Production Deployment](../selfhost-setup/install/selfhosted-production).
+<br/>
+
+<br/>
+
+To choose how people sign in to your platform, see [Sign-in Modes](../selfhost-setup/install/sign-in-modes).

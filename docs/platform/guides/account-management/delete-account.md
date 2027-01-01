@@ -13,6 +13,8 @@ section_menu_id: guides
 
 # Deleting Your KubeDB Platform Account
 
+> **Applies to `v1_only` and `dual`.** In `v2_only` you cannot delete your own account from this page. Ask a site administrator to delete it. See [Sign-in Modes](../../../selfhost-setup/install/sign-in-modes.md).
+
 ![Delete Account](../images/delete-account.png)
 
 This guide provides step-by-step instructions for permanently removing your personal account from the KubeDB Platform.

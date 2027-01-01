@@ -15,6 +15,8 @@ section_menu_id: guides
 
 Site administrators can configure external authentication backends (such as LDAP) to allow users to log in using their organization's existing credentials.
 
+> **Applies to `v1_only` and `dual`.** In `v2_only`, sign-in sources such as LDAP are configured in Casdoor, and this page is not in the menu. See [Sign-in Modes](../../../../selfhost-setup/install/sign-in-modes.md).
+
 ## Add an Authentication Source
 
 ![Add Authentication Source](../../images/authentication-sources.png)

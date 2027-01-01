@@ -209,7 +209,7 @@ curl -X POST 'https://db.acme.com/api/v1/user/signin' \
 **Response:** `200 OK` with no body. The `Set-Cookie` headers (captured in `headers.txt`,
 jarred in `cookie.txt`) carry the session, `_csrf`, and NATS cookies. Non-200 statuses:
 `404` (no such user), `405` (login prohibited / inactive / 2FA enrolled), `422`
-(validation error).
+(validation error). `v2_only` differs; see [Behavior by sign-in mode](#behavior-by-sign-in-mode).
 
 > **CSRF on later calls.** Any subsequent **state-changing** API call made server-side with
 > these cookies must echo the `_csrf` cookie value in an `X-Csrf-Token` header, e.g.:
@@ -317,6 +317,32 @@ If you use shared-domain SSO (§4.3), clear the `.acme.com` cookie on logout as 
 
 Explore any of these interactively in the
 [Interactive API Reference](../../../api/reference/).
+
+---
+
+### Behavior by sign-in mode
+
+The `/api/v1` routes named in this guide work in every sign-in mode, with the same paths and
+methods. See [Sign-in Modes](../../../selfhost-setup/install/sign-in-modes.md) for what each mode is.
+
+In `dual` and `v2_only`, every response from these routes carries two extra headers. They
+announce a newer API; they do not change the status, body or cookies:
+
+- `Deprecation: true`
+- `Link`, with the address of this guide (`rel="deprecation"`) and, where there is one, the
+  `/api/v2` replacement (`rel="successor-version"`)
+
+In `v2_only`, accounts and passwords are stored differently, so a few things change:
+
+| Area | Behavior in `v2_only` |
+|------|-----------------------|
+| Create user | `must_change_password` is ignored. Grafana and Perses accounts are not created for the user. The NATS account is created at the user's first sign-in, not with the user. |
+| Sync profile | `keep_email_private` is ignored. Changing the username (`name`) is refused with `405`. |
+| Sign-in status codes | `404` for any refused sign-in, `405` if the user has 2FA enabled, `429` after too many attempts. |
+| `remember` | Only makes the session cookie last longer. |
+| Cookies | The session cookie has a different name, so forward every `Set-Cookie` header instead of picking cookies by name. NATS cookies are left out if the NATS service does not answer. |
+| Site-admin token | Use an existing full-access token, or a personal token with the `org.admin` permission created by an owner of the administrative organization. Create it on the [Tokens](../../account-management/access-tokens.md) page; the `/api/v1` token routes are not available. |
+| Other `/api/v1` routes | Most routes not named in this guide are not available. Use `/api/v2`. |
 
 ---
 
