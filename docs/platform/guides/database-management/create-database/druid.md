@@ -49,7 +49,7 @@ Druid relies on external dependencies for metadata, deep storage, and coordinati
 
 | Field | Description |
 |---|---|
-| **Type** | `MySQL` or `Postgres`. |
+| **Type** | `MySQL` or `PostgreSQL`. |
 | **Externally Managed** | Toggle on to reference an existing database instead of provisioning one. |
 | **Namespace / Name** | Reference to the metadata database when externally managed. |
 

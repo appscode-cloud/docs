@@ -26,7 +26,7 @@ Core platform capabilities. Must be installed before any other Feature Set.
 |---|---|---|
 | **Kube UI Server** *(Required)* | The core Server that renders the UI of this particular cluster | — |
 | **License Proxyserver** *(Recommended)* | Fetches and serves AppsCode product licenses. Required by KubeDB, KubeStash, Panopticon, KubeVault, Scanner. | — |
-| **FluxCD** *(Recommended)* | GitOps engine for declaratively syncing manifests from Git. All features are actually deployed in the cluster via flux HelmRelease. | — |
+| **FluxCD** *(Required)* | GitOps engine for declaratively syncing manifests from Git. All features are actually deployed in the cluster via flux HelmRelease. Not installed on clusters imported with Argo CD. | — |
 | **OpenShift Adapter** | Adapts the platform to OpenShift. Enable only on OpenShift clusters. | — |
 | **CRD Manager** | Installs third-party CRDs that the platform needs and that are missing from the cluster. Installed automatically during import. A cluster that joins through a hub gets it only if the hub's platform version includes it. | OpenShift Adapter (OpenShift only) |
 | **Opscenter Features** *(Required)* | Internal configurator that renders feature definitions. Platform-managed. | — |
@@ -83,9 +83,10 @@ Cluster monitoring, metrics, and dashboards.
 | **Kubernetes Grafana Dashboards** *(Recommended)* | Prebuilt Kubernetes Grafana dashboards. | Grafana Operator |
 | **AppsCode OTEL Stack** *(Recommended)* | OpenTelemetry collectors and pipelines for traces, metrics, and logs. | Monitoring Operator |
 | **Thanos Operator** *(Recommended)* | Long-term, highly available Prometheus storage and global querying. | — |
-| **VictoriaMetrics Operator** | Manage VictoriaMetrics, VictoriaLogs and VictoriaTraces as backends for the telemetry stack. Use it instead of Thanos Operator for a VictoriaMetrics and VictoriaLogs setup. | None |
-| **Prometheus Label Proxy** *(Recommended)* | Enforces label-based tenant isolation on Prometheus queries. | Thanos Operator, Gateway API, Service Catalog |
+| **VictoriaMetrics Operator** | Manage VictoriaMetrics, VictoriaLogs and VictoriaTraces as backends for the telemetry stack. Needed for a VictoriaMetrics and VictoriaLogs setup. Its prerequisites also install Thanos Operator. | Tenant Operator |
+| **Prometheus Label Proxy** *(Recommended)* | Enforces label-based tenant isolation on Prometheus queries. | Thanos Operator, Service Catalog |
 | **Tenant Operator** *(Recommended)* | Isolates monitoring resources and access per tenant. | Prometheus Label Proxy, Thanos Operator |
+| **OTel NATS** | Buffers telemetry in NATS JetStream, so a storage backend outage queues data on disk instead of dropping it. | Tenant Operator, Prometheus Label Proxy |
 | **Inbox Agent / Server / UI** *(ALPHA)* | Cluster event inbox components. | — |
 
 ![Configure Observability feature set showing Panopticon, Prometheus Metrics Adapter, Monitoring Operator, Kube Prometheus Stack, Grafana Operator, and Inbox components](../images/feature-reference-images/featureset-observability.png)
@@ -114,10 +115,13 @@ TLS certificates, runtime security, and image scanning.
 | Feature | Why enable | Prerequisites |
 |---|---|---|
 | **Scanner** *(Recommended)* | Scans image vulnerabilities and generates security reports. | License Proxyserver, Grafana Operator |
-| **Cert Manager** | X.509 certificate issuance and renewal. | Gateway API |
+| **Cert Manager** | X.509 certificate issuance and renewal. | CRD Manager |
 | **CA Cert CSI Driver** | CSI driver that adds CA certificates to the OS trusted certificate issuers | Cert Manager |
 | **Falco** | Container-native runtime threat detection. | — |
 | **Falco UI Server** | UI for Falco runtime alerts. | Falco, Grafana Operator |
+| **Trivy Operator** | Kubernetes-native security reports: configuration audit, RBAC and infrastructure assessment, CIS and NSA compliance. | — |
+| **Patch Console Agent** | Read-only agent that reports the cluster's inventory, scan, policy and compliance results to Patch Console. | License Proxyserver, Scanner, Kyverno |
+| **Trust Console Agent** | Connects the cluster to the Trust Console. | Cert Manager |
 
 ![Configure Security feature set showing Falco UI Server, Falco, CA Cert CSI Driver, Cert Manager, and Scanner](../images/feature-reference-images/featureset-security.png)
 
@@ -132,6 +136,7 @@ Secure secret storage, syncing, and distribution.
 | **External Secrets** | Sync secrets from external managers (AWS/GCP/Azure/Vault) into Kubernetes Secrets. | — |
 | **Kubevault** | Operator to run and manage HashiCorp Vault. | License Proxyserver |
 | **Kubevault Opscenter** | UI and monitoring for KubeVault. | Kubevault, Grafana Operator |
+| **Vault Server** | A HashiCorp Vault server for this cluster, run by KubeVault. Gives the cluster's databases short-lived logins. | Kubevault, Cert Manager |
 | **Config Syncer** | Sync ConfigMaps and Secrets across namespaces and clusters. | License Proxyserver |
 | **Reloader** | Roll workloads automatically on ConfigMap/Secret changes. | — |
 | **Sealed Secrets** | One-way encrypted Secrets safe to store in Git. | — |
@@ -292,6 +297,7 @@ Central hub for managing a fleet of clusters.
 | **Cluster Gateway Manager** *(Recommended)* | API gateway for reaching spoke clusters. | Multicluster Hub, Cluster Profile Manager, Managed ServiceAccount Manager, Cluster Proxy Manager |
 | **FluxCD Manager** *(Recommended)* | GitOps delivery across the fleet. | Multicluster Hub, Cluster Profile Manager |
 | **License Proxyserver Manager** *(Recommended)* | Distribute AppsCode licenses to spoke clusters. | Multicluster Hub, Cluster Profile Manager |
+| **Config Syncer Manager** | Deploy and manage Config Syncer across the fleet. | Multicluster Hub, Cluster Profile Manager |
 | **Hub Cluster Robot** *(Recommended)* | Automation account for hub-driven operations. | Multicluster Hub, Cluster Auth Manager |
 
 ![Configure Multicluster Hub feature set showing Cluster Gateway Manager, Cluster Profile Manager, Managed ServiceAccount Manager, Cluster Auth Manager, Hub Cluster Robot, FluxCD Manager, License Proxyserver Manager, Cluster Proxy Manager, and Multicluster Hub](../images/feature-reference-images/featureset-multicluster-hub.png)

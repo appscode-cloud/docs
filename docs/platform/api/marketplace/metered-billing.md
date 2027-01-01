@@ -86,9 +86,9 @@ optional `Tags` array of `{ "Key", "Value" }` pairs.
 { "MeteringRecordId": "<metering-record-id>" }
 ```
 
-**Other statuses:** `400` AWS rejected the request — e.g. customer not entitled,
+**Other statuses:** `400` malformed body, or AWS rejected the request — e.g. customer not entitled,
 duplicate request, invalid product code, or throttling (`AwsMeteringProxyErr`
-body); `401` auth required; `403` site-admin required; `422` unprocessable body;
+body); `401` auth required; `403` site-admin required;
 `500` failed to report / unmapped AWS error code (`AwsMeteringProxyErr`).
 
 `AwsMeteringProxyErr` shape:
@@ -159,8 +159,8 @@ Forward a usage report to the GCP Service Control reporting API.
 **Response — `200`:** the GCP Service Control report response (an arbitrary
 Kubernetes-style / free-form object — passed through as-is).
 
-**Other statuses:** `401` auth required; `403` site-admin required; `422`
-unprocessable body; `500` failed to report to GCP Service Control.
+**Other statuses:** `400` malformed body; `401` auth required; `403` site-admin
+required; `500` failed to report to GCP Service Control.
 
 ### GET /proxy/metered-billing/marketplaces/gcp/check/readiness
 

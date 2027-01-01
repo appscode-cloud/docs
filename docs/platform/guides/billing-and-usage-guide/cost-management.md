@@ -16,7 +16,7 @@ For effective cost management, users can configure their clusters and namespaces
 
 ### **Configuring Cluster Mode (PROD vs. NON-PROD)**
 
-We offer different billing rates for production (**PROD**) and non-production (**NON-PROD**) environments. To distinguish between these, the user must set an annotation on the kube-system namespace of the cluster. The system considers a cluster as **PROD** only if the mode is explicitly set to `prod`. All other modes (`qa`, `staging`, `dev`) are treated as **NON-PROD**.
+We offer different billing rates for production (**PROD**) and non-production (**NON-PROD**) environments. To distinguish between these, the user must set an annotation on the kube-system namespace of the cluster. The system considers a cluster as **NON-PROD** only if the mode is `qa`, `staging` or `dev`. If the annotation is missing or has any other value, the cluster is billed as **PROD**.
 
 **To set the cluster mode:**
 

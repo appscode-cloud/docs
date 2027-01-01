@@ -74,7 +74,7 @@ The **Exporter** panel sets the CPU and memory resources allocated to the metric
 
 Expand **OpsRequest Options** to configure the timeout and apply policy for the vertical scaling operation.
 
-1. **Timeout:** Maximum time allowed for the operation (e.g., `30sec`, `1min`, `2h`).
+1. **Timeout:** Maximum time allowed for the operation (e.g., `30s`, `1m`, `2h`).
 1. **Apply:** Choose **IfReady** to apply only when the database is healthy, or **Always** to apply unconditionally.
 1. **Preview:** Click **Preview** to review the generated OpsRequest manifest.
 1. **Submit:** Once satisfied, click **Submit** to apply the vertical scaling changes.
@@ -108,7 +108,7 @@ The **Standalone** panel defines the resource boundaries and scaling sensitivity
 | **Max Allowed - CPU** | The maximum CPU the autoscaler is allowed to set (e.g., `1`). |
 | **Max Allowed - Memory** | The maximum memory the autoscaler is allowed to set (e.g., `2Gi`). |
 | **Controlled Resources** | The resource types the autoscaler manages — typically `cpu` and `memory`. |
-| **Container Controlled Values** | Determines whether the autoscaler adjusts `RequestsAndLimits`, `RequestsOnly`, or `LimitsOnly`. |
+| **Container Controlled Values** | Determines whether the autoscaler adjusts `RequestsAndLimits` or `RequestsOnly`. |
 
 ### 3.3 - NodeTopology
 

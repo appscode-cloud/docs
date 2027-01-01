@@ -80,7 +80,7 @@ Get the authenticated user's avatar settings.
 
 ```json
 {
-  "source": "gravatar",
+  "source": "lookup",
   "gravatar": "user@example.com",
   "federavatar": false
 }
@@ -88,7 +88,7 @@ Get the authenticated user's avatar settings.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `source` | string | Avatar source (e.g. `gravatar`, `local`). |
+| `source` | string | Avatar source: `local` for an uploaded image, otherwise `lookup`. |
 | `gravatar` | string | Gravatar email/hash. |
 | `federavatar` | boolean | Whether federated (libravatar) is enabled. |
 
@@ -156,6 +156,8 @@ Get the authenticated user's email-address records. Returns the raw
 Add an email address, or make an existing one primary.
 
 - **Auth:** Token.
+- **Header:** `X-Current-Password` — your current password. Required, except with HTTP Basic
+  (username and password) or, in a browser session, for an account that has no password.
 
 With `?_method=PRIMARY&id=<id>`, marks the existing email with that ID as primary.
 Otherwise, adds the email supplied in the body.
@@ -177,7 +179,8 @@ Otherwise, adds the email supplied in the body.
 |-------|------|----------|-------------|
 | `email` | string | yes (when adding) | Email address to add. |
 
-**Response:** `200 OK` (with or without a string body).
+**Response:** `200 OK` (with or without a string body). `403` missing or wrong current
+password, `429` too many attempts.
 
 ### POST /user/settings/account/email/delete
 
@@ -330,7 +333,8 @@ Regenerate the two-factor scratch (recovery) token.
 
 Disable two-factor authentication.
 
-- **Auth:** Token.
+- **Auth:** Token. If the platform sets a re-authentication window, also send your current
+  password in the `X-Current-Password` header, or sign in again; otherwise `403`.
 
 **Response:** `200 OK` with no body.
 
@@ -394,7 +398,8 @@ object).
 
 Delete a WebAuthn security key.
 
-- **Auth:** Token.
+- **Auth:** Token. If the platform sets a re-authentication window, also send your current
+  password in the `X-Current-Password` header, or sign in again; otherwise `403`.
 
 **Path parameters:**
 
@@ -608,7 +613,8 @@ List the authenticated user's personal access tokens.
 
 Create a new personal access token.
 
-- **Auth:** Token.
+- **Auth:** Token. If the platform sets a re-authentication window, also send your current
+  password in the `X-Current-Password` header, or sign in again; otherwise `403`.
 
 **Request body:** `NewAccessTokenParam`.
 

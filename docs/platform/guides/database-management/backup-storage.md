@@ -36,7 +36,7 @@ The list page displays all BackupStorage resources configured in your cluster. U
 | **Provider** | The cloud storage provider (e.g., `s3`, `azure`, `gcs`). |
 | **Size** | Total data stored across all connected repositories. |
 | **No. of Connected Repositories** | Number of Repository resources using this storage backend. |
-| **Status** | Current state of the storage connection (e.g., `Ready`, `Failed`). |
+| **Status** | Current state of the storage connection (e.g., `Ready`, `NotReady`). |
 | **Age** | How long ago the BackupStorage was created. |
 
 ---
@@ -170,7 +170,7 @@ Once all required fields are filled, click **Preview** to review the generated `
 
 1. **Submit:** Once satisfied, click **Submit** to create the BackupStorage in your cluster.
 
-> **Note:** After submitting, the BackupStorage resource will be created and validated. Once `Status` shows `Ready`, it can be referenced by BackupConfigurations and RetentionPolicies.
+> **Note:** After submitting, the BackupStorage resource will be created and validated. Once `Status` shows `Ready`, it can be referenced by BackupConfigurations and Repositories.
 
 ---
 

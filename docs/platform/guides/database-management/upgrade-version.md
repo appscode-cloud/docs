@@ -42,7 +42,7 @@ The **Version** section shows your database's **Current** version and a **Target
 
 Expand the **OpsRequest Options** panel to configure how the upgrade operation is executed.
 
-1. **Timeout:** Specify the maximum time allowed for the upgrade to complete. Use formats like `30sec`, `1min`, or `2h`. Defaults to `2h` if left unchanged.
+1. **Timeout:** Specify the maximum time allowed for the upgrade to complete. Use formats like `30s`, `1m`, or `2h`. Defaults to `2h` if left unchanged.
 1. **Apply:** Choose when the OpsRequest should be applied:
    - **IfReady** — The upgrade will only be applied if the database is in a ready state. This is the recommended option.
    - **Always** — The OpsRequest will be applied regardless of the database's current state.

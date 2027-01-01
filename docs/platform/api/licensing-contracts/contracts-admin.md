@@ -51,11 +51,12 @@ Most read/write endpoints return a `Contract`. Its fields:
 | `autoAssignCluster` | boolean | Auto-assign newly imported clusters. |
 | `disableAnalytics` | boolean | Disable analytics reporting. |
 | `enableClientBilling` | boolean | Enable client (managed-service) billing. |
+| `passthroughLicenseAllowed` | boolean | Whether the contract may be used to license tenant organizations of a self-hosted platform. |
 | `revoked` | boolean | Whether the contract is revoked. |
 | `restrictions` | string | JSON-encoded restrictions data. |
 
 `ContractClusterStatus`: `{ id (int64, the contract-cluster ID), contractId, cluster
-(UUID), displayName, clusterStatus { isImported, name, tags[], associatedContractId },
+(UUID), displayName, latestLicense { id, plan, expiresAt }, clusterStatus { isImported, name, tags[], associatedContractId },
 duplicateContractFeatures[] { contractId, product, features[] }, error }`.
 
 ---
@@ -104,8 +105,8 @@ Create one or more contracts (one per product listed in `products`).
   uploaded). Fields mirror [`Contract`](#shared-object-contract) except it takes a
   `products` array (creating one contract per product) instead of a single `product`,
   and an optional `document` file part.
-- **Response:** `201 Created`. Errors: `400` (empty products, invalid emails,
-  unsupported product, or bad quota), `401`, `403`, `422`.
+- **Response:** `201 Created`. Errors: `400` (malformed form, empty products,
+  invalid emails, unsupported product, or bad quota), `401`, `403`.
 
 ---
 
@@ -113,7 +114,8 @@ Create one or more contracts (one per product listed in `products`).
 
 - **Auth:** site-admin (`view_contracts:site_admin`).
 - **Path:** `id` (int64, required) — contract ID.
-- **Response:** `200 OK` — a [`Contract`](#shared-object-contract). Errors: `401`, `403`, `404` (not found).
+- **Response:** `200 OK` — a [`Contract`](#shared-object-contract). Errors: `400` (unknown
+  contract), `401`, `403`.
 
 ---
 
@@ -124,7 +126,7 @@ Create one or more contracts (one per product listed in `products`).
 - **Request body:** `multipart/form-data` (optional replacement `document` file); fields
   mirror [`Contract`](#shared-object-contract).
 - **Response:** `200 OK` — updated [`Contract`](#shared-object-contract). Errors: `400`
-  (invalid quota or emails), `401`, `403`, `404`, `422`.
+  (malformed form, unknown contract, invalid quota or emails), `401`, `403`.
 
 ---
 
@@ -132,7 +134,7 @@ Create one or more contracts (one per product listed in `products`).
 
 - **Auth:** site-admin (`delete_contracts:site_admin`).
 - **Path:** `id` (int64, required).
-- **Response:** `200 OK`. Errors: `401`, `403`, `404`.
+- **Response:** `200 OK`. Errors: `400` (unknown contract), `401`, `403`.
 
 ---
 
@@ -150,7 +152,7 @@ Extend a contract's end time using the `end` field of the request body.
 ```
 
 - **Response:** `200 OK` — extended [`Contract`](#shared-object-contract). Errors:
-  `401`, `403`, `404`, `422`.
+  `400` (malformed body or unknown contract), `401`, `403`.
 
 ---
 
@@ -158,7 +160,7 @@ Extend a contract's end time using the `end` field of the request body.
 
 - **Auth:** site-admin (`revoke_contracts:site_admin`).
 - **Path:** `id` (int64, required).
-- **Response:** `200 OK`. Errors: `401`, `403`, `404`.
+- **Response:** `200 OK`. Errors: `400` (unknown contract), `401`, `403`.
 
 ---
 
@@ -170,7 +172,7 @@ contract document.
 - **Auth:** site-admin (`view_contracts:site_admin`).
 - **Path:** `id` (int64, required).
 - **Response:** `200 OK` — a JSON string URL, e.g. `"https://storage.example.com/…?sig=<sig>"`.
-  Errors: `401`, `403`, `404`.
+  Errors: `400` (unknown contract), `401`, `403`.
 
 ---
 
@@ -186,7 +188,7 @@ contract document.
 ]
 ```
 
-Errors: `401`, `403`, `404`.
+Errors: `400` (unknown contract), `401`, `403`.
 
 ---
 
@@ -220,7 +222,7 @@ Bind one or more clusters to the contract.
 | `tags` | array of string | no | Tags for the cluster. |
 
 - **Response:** `201 Created` — updated `ContractClusterStatus` list. Errors: `400`
-  (empty list, invalid UUID, or already associated), `401`, `403`, `422`.
+  (malformed body, unknown contract, empty list, invalid UUID, or already associated), `401`, `403`.
 
 ---
 
@@ -278,7 +280,7 @@ Issue a full (offline-capable) license for the given contract cluster.
 - **Auth:** site-admin (`update_cluster_name:site_admin`).
 - **Path:** `id` (int64), `ccID` (int64). Both required.
 - **Request body** (`application/json`): `{ "clusterName": "prod-east" }`.
-- **Response:** `200 OK`. Errors: `401`, `403`, `422`.
+- **Response:** `200 OK`. Errors: `400`, `401`, `403`.
 
 ---
 
@@ -290,7 +292,7 @@ UUID.
 - **Auth:** site-admin (`update_cluster_tags:site_admin`).
 - **Path:** `id` (int64), `ccID` (int64). Both required.
 - **Request body** (`application/json`): `{ "tags": ["prod", "east"] }`.
-- **Response:** `200 OK`. Errors: `401`, `403`, `422`.
+- **Response:** `200 OK`. Errors: `400`, `401`, `403`.
 
 ---
 
@@ -314,7 +316,7 @@ Return association/validity status for a batch of clusters for the target user.
 - **Auth:** site-admin (`view_contracts:site_admin`).
 - **Query:** `orgOrUserId` (int64, optional), `contract` (int64, optional), `org` (string, optional).
 - **Request body** (`application/json`): `{ "clusters": ["<uid1>", "<uid2>"] }`.
-- **Response:** `200 OK` — array of `ContractClusterStatus`. Errors: `401`, `403`, `422`, `500`.
+- **Response:** `200 OK` — array of `ContractClusterStatus`. Errors: `400`, `401`, `403`, `500`.
 
 ---
 
@@ -323,7 +325,7 @@ Return association/validity status for a batch of clusters for the target user.
 Return the map of non-community products supported for contracts, keyed by product alias.
 
 - **Auth:** site-admin (`create_contracts:site_admin`).
-- **Query:** `org` (string, optional).
+- **Query:** `org` (string, required).
 - **Response:** `200 OK` — a JSON object mapping product alias → plan info (free-form
   object).
 
@@ -336,4 +338,4 @@ Return the map of non-community products supported for contracts, keyed by produ
 
 > **Verified:** `GET /contracts/available_products?org=appscode` returned `404` against the self-hosted platform on 2026-07-14 — AppsCode-hosted-only route, not registered here (token confirmed valid via `GET /user` → `200`).
 
-Errors: `401`, `403`.
+Errors: `400` (missing `org`), `401`, `403`.

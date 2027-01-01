@@ -17,7 +17,7 @@ The troubleshooting process involves verifying its API registration, service hea
 First, confirm that the APIService for the license-proxyserver is correctly registered and available within the Kubernetes API aggregation layer.
 
 ```bash
-kubectl get apiservice v1alpha1.proxyserver.licenses.AppsCode.com -o yaml
+kubectl get apiservice v1alpha1.proxyserver.licenses.appscode.com -o yaml
 ```
 
 **Interpretation:**
@@ -35,30 +35,30 @@ kubectl api-resources | grep -i license
 You should see entries similar to these, confirming the presence of license-related API resources:
 ```text
 NAME                                SHORTNAMES                     APIVERSION                                           NAMESPACED   KIND
-addofflinelicenses                                                 offline.licenses.AppsCode.com/v1alpha1               false        AddOfflineLicense
-offlinelicenses                                                    offline.licenses.AppsCode.com/v1alpha1               true         OfflineLicense
-licenserequests                                                    proxyserver.licenses.AppsCode.com/v1alpha1           false        LicenseRequest
-licensestatuses                                                    proxyserver.licenses.AppsCode.com/v1alpha1           false        LicenseStatus
+addofflinelicenses                                                 offline.licenses.appscode.com/v1alpha1               false        AddOfflineLicense
+offlinelicenses                                                    offline.licenses.appscode.com/v1alpha1               true         OfflineLicense
+licenserequests                                                    proxyserver.licenses.appscode.com/v1alpha1           false        LicenseRequest
+licensestatuses                                                    proxyserver.licenses.appscode.com/v1alpha1           false        LicenseStatus
 ```
 
 This output confirms that the Kubernetes API recognizes the custom resources provided by the `license-proxyserver`.
 
 You can also inspect the raw `API definition` exposed by the `license-proxyserver` to confirm its capabilities:
 ```bash
-kubectl get --raw=/apis/proxyserver.licenses.AppsCode.com/v1alpha1/ | jq
+kubectl get --raw=/apis/proxyserver.licenses.appscode.com/v1alpha1/ | jq
 ```
 **Expected Output (abbreviated):**
 ```json
 {
   "kind": "APIResourceList",
   "apiVersion": "v1",
-  "groupVersion": "proxyserver.licenses.AppsCode.com/v1alpha1",
+  "groupVersion": "proxyserver.licenses.appscode.com/v1alpha1",
   "resources": [
     {
       "name": "licenserequests",
       "singularName": "licenserequest",
       "namespaced": false,
-      "group": "proxyserver.licenses.AppsCode.com",
+      "group": "proxyserver.licenses.appscode.com",
       "version": "v1alpha1",
       "kind": "LicenseRequest",
       "verbs": [
@@ -69,7 +69,7 @@ kubectl get --raw=/apis/proxyserver.licenses.AppsCode.com/v1alpha1/ | jq
       "name": "licensestatuses",
       "singularName": "licensestatus",
       "namespaced": false,
-      "group": "proxyserver.licenses.AppsCode.com",
+      "group": "proxyserver.licenses.appscode.com",
       "version": "v1alpha1",
       "kind": "LicenseStatus",
       "verbs": [

@@ -102,8 +102,8 @@ importing/connecting clusters for the user).
 }
 ```
 
-**Responses:** `200` user created and permissions assigned · `400` invalid
-permission options for the client org · `422` validation error.
+**Responses:** `200` user created and permissions assigned · `400` malformed
+body or invalid permission options for the client org.
 
 ---
 
@@ -206,8 +206,8 @@ Re-assign a client-org user's permissions on this cluster.
 **Request body:** `UserOptions` (see [below](#useroptions)) — same shape as
 `user/create`.
 
-**Responses:** `200` permissions updated · `400` invalid permission options ·
-`404` user not found · `422` validation error.
+**Responses:** `200` permissions updated · `400` malformed body or invalid
+permission options · `404` user not found.
 
 ---
 
@@ -236,7 +236,7 @@ user on this cluster (removes specific grants without deleting the user).
 | `clusterScopedResources` | string[] | no | Names of cluster-scoped RBAC bindings to delete. |
 | `namespaceScopedResources` | `NamespacedName[]` | no | Namespaced bindings to delete. Each item marshals with capitalized keys `Namespace` and `Name` (the source struct has no JSON tags). |
 
-**Responses:** `200` permissions removed · `404` user not found · `422` validation
+**Responses:** `200` permissions removed · `404` user not found · `400` validation
 error.
 
 ---

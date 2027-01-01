@@ -66,7 +66,7 @@ tar -xzvf archive.tar.gz
 # Install acaas
 helm upgrade -i acaas \
   oci://ghcr.io/appscode-charts/acaas \
-  --version v2026.6.19 \
+  --version <version from your generated instructions> \
   --namespace ace --create-namespace \
   --values=./acaas-values.yaml \
   --wait --debug --burst-limit=10000

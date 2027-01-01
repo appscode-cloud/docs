@@ -182,12 +182,12 @@ for progress.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `version` | string | yes | Target upgrade version. May be overridden by an `installerVersion` field inside the uploaded values file. |
-| `valuesFile` | file (binary) | no | Helm values file (`values.yaml`) applied for the upgrade. |
+| `version` | string | yes, unless the values file sets `installerVersion` | Target upgrade version. Overridden by an `installerVersion` field inside the uploaded values file. |
+| `valuesFile` | file (binary) | yes | Helm values file (`values.yaml`) applied for the upgrade. |
 | `useLatestImage` | boolean | no | When true, use the latest upgrader image for the target version. |
 
-**Response.** `200` when the upgrade job is accepted and started. Returns `422`
-for an invalid form or values file, and `403` when the caller lacks
+**Response.** `200` when the upgrade job is accepted and started. Returns `400`
+for a malformed form, `500` for an invalid values file or a missing version, and `403` when the caller lacks
 `upgrade_platform:org` authorization.
 
 ```

@@ -108,7 +108,7 @@ Create a new cluster set.
 { "clusterSet": "cp-dbaas-generic", "clusters": [] }
 ```
 
-- **Response:** `200` — cluster set created. `422` on validation error.
+- **Response:** `200` — cluster set created. `400` on validation error.
 
 ### POST /clusters/{owner}/{cluster}/clustersets/delete
 
@@ -117,7 +117,7 @@ Delete a cluster set.
 - **Auth:** token. Authorizes against `owner`/`cluster`.
 - **Path parameters:** `owner`, `cluster`.
 - **Request body:** `ClusterSetOptions` (`clusterSet` identifies the set).
-- **Response:** `200` — cluster set deleted. `422` on validation error.
+- **Response:** `200` — cluster set deleted. `400` on validation error.
 
 ### POST /clusters/{owner}/{cluster}/clustersets/add
 
@@ -131,7 +131,7 @@ Add clusters to a cluster set.
 { "clusterSet": "cp-dbaas-generic", "clusters": ["arnob-dev"] }
 ```
 
-- **Response:** `200` — clusters added to the cluster set. `422` on validation error.
+- **Response:** `200` — clusters added to the cluster set. `400` on validation error.
 
 ### POST /clusters/{owner}/{cluster}/clustersets/remove
 
@@ -140,7 +140,7 @@ Remove clusters from a cluster set. Same `ClusterSetOptions` body as `add`.
 - **Auth:** token. Authorizes against `owner`/`cluster`.
 - **Path parameters:** `owner`, `cluster`.
 - **Request body:** `ClusterSetOptions`.
-- **Response:** `200` — clusters removed from the cluster set. `422` on validation
+- **Response:** `200` — clusters removed from the cluster set. `400` on validation
   error.
 
 ## Cluster set contents
@@ -245,7 +245,7 @@ Install a feature set on a cluster set.
   describing the feature set to install. The body is passed through as an arbitrary
   Kubernetes/Helm object, so its exact fields depend on the feature set — refer to
   the feature set's chart values.
-- **Response:** `200` — feature set installed on the cluster set. `422` on validation
+- **Response:** `200` — feature set installed on the cluster set. `400` on validation
   error.
 
 ### POST /clusters/{owner}/{cluster}/clustersets/{clusterset}/disable-featureset
@@ -270,7 +270,7 @@ Disable a feature set on a cluster set.
 | `featureSet` | string | Yes | Feature set to disable. |
 | `features` | string[] | No | Specific features within the set to disable. |
 
-- **Response:** `200` — feature set disabled on the cluster set. `422` on validation
+- **Response:** `200` — feature set disabled on the cluster set. `400` on validation
   error.
 
 ### POST /clusters/{owner}/{cluster}/clustersets/{clusterset}/{managedCluster}/update-featureset
@@ -283,7 +283,7 @@ Update the profile binding / feature set for a single managed cluster in the set
 - **Request body:** a free-form Helm values / model object (`map[string]any`)
   describing the feature set update. Passed through as an arbitrary Kubernetes/Helm
   object.
-- **Response:** `200` — managed cluster profile binding updated. `422` on validation
+- **Response:** `200` — managed cluster profile binding updated. `400` on validation
   error.
 
 ## Feature sync status
@@ -404,7 +404,7 @@ Bind a namespace to a cluster set.
 | `clusterSet` | string | Yes | Cluster set to bind. |
 | `namespace` | string | Yes | Namespace to bind it to. |
 
-- **Response:** `200` — namespace bound to the cluster set. `422` on validation
+- **Response:** `200` — namespace bound to the cluster set. `400` on validation
   error.
 
 ### POST /clusters/{owner}/{cluster}/bound-namespaces/unbind
@@ -414,5 +414,5 @@ Unbind a namespace from a cluster set. Same `BindNamespaceOptions` body as `bind
 - **Auth:** token. Authorizes against `owner`/`cluster`.
 - **Path parameters:** `owner`, `cluster`.
 - **Request body:** `BindNamespaceOptions`.
-- **Response:** `200` — namespace unbound from the cluster set. `422` on validation
+- **Response:** `200` — namespace unbound from the cluster set. `400` on validation
   error.

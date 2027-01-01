@@ -235,9 +235,8 @@ imports it into the platform. For `kubevirt` the CAPI cluster config is validate
 
 `ProviderOptions` fields: `name`, `credential`, `eksAuthMode` (`IRSA` or
 `PodIdentity`, EKS only), `clusterID`, `project`, `region`, `resourceGroup`, and
-`kubeConfig`. Error responses: `400` (invalid CAPI config, e.g. missing worker
-pools), `401` (unauthenticated), `403` (forbidden), `422` (body failed
-validation).
+`kubeConfig`. Error responses: `400` (malformed body, or invalid CAPI
+config, e.g. missing worker pools), `401` (unauthenticated), `403` (forbidden).
 
 > **Not verified:** write endpoint — not called against the live platform per
 > GET-only policy.

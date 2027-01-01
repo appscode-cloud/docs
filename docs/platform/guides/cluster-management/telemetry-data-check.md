@@ -114,11 +114,12 @@ section below for how to trace that pipeline.
 
 ## 3. Check the S3 bucket directly (optional)
 
-Read the bucket, endpoint, and credentials from the `TelemetryStack` spec first — the same
-values back both the ClickHouse and Thanos configs:
+Read the bucket and endpoint from the `TelemetryStack` spec first. The keys are not in the
+spec: they are in the Secret named by `credentialsSecretRef`, in the `monitoring` namespace,
+under `accessKey` and `secretKey`:
 
 ```bash
-kubectl get telemetrystack -n monitoring -o jsonpath='{.spec.metrics.thanos.s3}'
+kubectl get telemetrystack -n monitoring -o jsonpath='{.items[0].spec.metrics.thanos.s3}'
 ```
 
 Which client you use depends on where the bucket actually lives. The backend is
@@ -126,7 +127,7 @@ S3-compatible in every case, so pick the matching variant below.
 
 ### a. MinIO (in-cluster or S3-compatible with a custom endpoint)
 
-Use the MinIO client (`mc`) with the endpoint and access credentials from the spec.
+Use the MinIO client (`mc`) with the endpoint and the access credentials from that Secret.
 The `--insecure` flag is only needed when the endpoint serves a self-signed certificate:
 
 ```bash

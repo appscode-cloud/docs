@@ -95,7 +95,7 @@ Follow the documentation provided by AppsCode to deploy the KubeDB Platform on y
 
 1. **Create the LoadBalancer service.** The first part of the generated instructions creates the platform's LoadBalancer service in the `ace` namespace.
 2. **Wait for the external IP.** The LoadBalancer takes some time to get an external IP assigned. Run `kubectl get svc -n ace` until the `EXTERNAL-IP` column is populated, then copy that IP.
-3. **Reconfigure the installer.** Update the **Target IP** with the assigned LoadBalancer IP and regenerate the installer. For **DNS mode**, also create or update the DNS `A` record so your domain points to this IP.
+3. **Reconfigure the installer.** Update the **Target IP** with the assigned LoadBalancer IP, set the gateway annotations listed in the generated instructions so that the platform's LoadBalancer services share this IP (for example, `metallb.universe.tf/loadBalancerIPs` and `metallb.universe.tf/allow-shared-ip` for MetalLB), and regenerate the installer. For **DNS mode**, also create or update the DNS `A` record so your domain points to this IP.
 4. **Run the remaining install steps.** Continue with the rest of the generated instructions (flux install, `helm upgrade`, and the ACE install) using the reconfigured values.
 
 <br/>

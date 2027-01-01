@@ -313,8 +313,7 @@ Create an authentication source.
 
 - **Auth:** token + `?org=` + membership + `site_admin_editor_authn_source`.
 - **Request body:** `AuthenticationPayload` (fields vary by source type; the common
-  ones are shown below — LDAP, SMTP, and OAuth2/OIDC fields are all part of the same
-  payload).
+  ones are shown below — LDAP and OAuth2/OIDC fields are all part of the same payload).
 
 ```json
 {
@@ -328,7 +327,6 @@ Create an authentication source.
   "attributeUsername": "uid",
   "attributeMail": "mail",
   "isActive": true,
-  "tls": true,
   "skipVerify": false
 }
 ```
@@ -337,8 +335,8 @@ Create an authentication source.
 |-------|------|----------|-------------|
 | `name` | string | yes | Display name of the source. |
 | `id` | int64 | no | Source ID (on edit). |
-| `type` | integer | no | Numeric source type (LDAP, SMTP, PAM, OAuth2, ...). |
-| `host` | string | no | Server host (LDAP/SMTP). |
+| `type` | integer | no | Numeric source type: `2` LDAP (BindDN), `5` LDAP (simple auth), `6` OAuth2. |
+| `host` | string | no | LDAP server host. |
 | `port` | integer | no | Server port. |
 | `bindDN` | string | no | LDAP bind DN. |
 | `bindPassword` | string | no | LDAP bind password. |
@@ -356,14 +354,8 @@ Create an authentication source.
 | `adminFilter` | string | no | LDAP admin filter. |
 | `isActive` | boolean | no | Whether the source is enabled. |
 | `isSyncEnabled` | boolean | no | Enable periodic user sync. |
-| `smtpAuth` | string | no | SMTP auth mechanism. |
-| `smtpHost` | string | no | SMTP host. |
-| `smtpPort` | integer | no | SMTP port. |
-| `allowedDomains` | string | no | Comma-separated allowed email domains. |
 | `securityProtocol` | integer | no | Security protocol (none/StartTLS/LDAPS). |
-| `tls` | boolean | no | Use TLS. |
 | `skipVerify` | boolean | no | Skip TLS certificate verification. |
-| `pamServiceName` | string | no | PAM service name. |
 | `oauth2Provider` | string | no | OAuth2 provider name. |
 | `oauth2Key` | string | no | OAuth2 client key/ID. |
 | `oauth2Secret` | string | no | OAuth2 client secret. |
@@ -422,7 +414,9 @@ Delete an authentication source.
 
 ## External OAuth2 sources
 
-Manage external OAuth2/social-login providers.
+Manage the external OAuth2 applications of cloud providers. The platform uses the `gcp` one
+for `Google OAuth` credentials. These are not sign-in providers; add those as authentication
+sources of type OAuth2.
 
 ### GET /accounts/admin/external_oauth
 
@@ -442,16 +436,16 @@ Create an external OAuth2 authentication source.
 
 ```json
 {
-  "provider": "github",
+  "provider": "gcp",
   "clientID": "<client-id>",
   "clientSecret": "<client-secret>",
-  "callbackURL": "https://<akp-host>/user/oauth2/github/callback"
+  "callbackURL": "https://<akp-host>/accounts/import/oauth2/gcp/callback"
 }
 ```
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `provider` | string | no | Provider name (e.g. `github`, `google`). |
+| `provider` | string | no | Provider name (e.g. `gcp`). |
 | `clientID` | string | no | OAuth2 client ID. |
 | `clientSecret` | string | no | OAuth2 client secret. |
 | `callbackURL` | string | no | OAuth2 callback/redirect URL. |

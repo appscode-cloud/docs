@@ -72,7 +72,7 @@ This endpoint retrieves a consolidated usage report for all namespaces that are 
 > GET https://appscode.com/api/v1/dbaas/billing/reports/namespaces
 * **Description:** Returns a list of usage reports, with each report corresponding to a namespace managed under your DBaaS platform. This endpoint is particularly useful for auditing, billing reconciliation, and high‑level usage analysis.
 * **Query Parameters:**
-    * **org** (string, optional): The organization name in the central **appscode.com** platform that owns your billing contract and receives usage from your self-hosted installation. The authenticated user must be a member of this organization. Use this to restrict results to namespaces reported under that org.
+    * **org** (string, optional): The organization name in the central **appscode.com** platform that owns your billing contract and receives usage from your self-hosted installation. The authenticated user must be an owner of this organization. Use this to restrict results to namespaces reported under that org.
 * **Limitations:**
     * The current implementation does not support pagination. As a result, the endpoint returns all available namespaces, which may lead to large response sizes over time.
     * Resources (including namespaces, pods, and volumes) that were deleted more than six months ago are automatically excluded from the response.
@@ -89,7 +89,7 @@ This endpoint allows you to drill down and retrieve a detailed usage report for 
     * **clusterID** (string, required): The unique identifier of the spoke cluster where the namespace is located.
     * **namespace** (string, required): The name of the namespace for which the report is being requested.
 * **Query Parameters:**
-    * **org** (string, optional): The organization name in the central **appscode.com** platform that owns your billing contract and to which your self-hosted app reports usage. The authenticated user must be a member of this organization. Provide the org created for your DBaaS customer to target the correct data.
+    * **org** (string, optional): The organization name in the central **appscode.com** platform that owns your billing contract and to which your self-hosted app reports usage. The authenticated user must be an owner of this organization. Provide the org created for your DBaaS customer to target the correct data.
 * **Cautions:**
     * The namespace name provided in the path should be unique within the specified cluster, or unique across all clusters if you need to ensure you are targeting the correct one.
     * In the self-hosted platform, each **client organization** (client-org) name must be unique because the DBaaS namespace is created with exactly the same name as that client-org. This one-to-one mapping means duplicate client-org names will cause namespace conflicts.

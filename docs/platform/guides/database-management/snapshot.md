@@ -38,9 +38,9 @@ The list page displays all Snapshot resources in your cluster. Use the **Select 
 | **Invoker Name** | The name of the invoker resource. |
 | **Backend Repository** | The backend-level repository path where snapshot data is stored. |
 | **Creation Timestamp** | The exact date and time when the snapshot was created. |
-| **Deletion Policy** | Controls what happens when the snapshot is deleted (e.g., `Delete`, `Retain`). |
-| **Phase** | Current status of the snapshot (e.g., `Ready`, `Failed`). |
-| **Verification Status** | Whether the snapshot data passed integrity verification (e.g., `OK`). |
+| **Deletion Policy** | Controls what happens when the snapshot is deleted (`Delete` or `WipeOut`). |
+| **Phase** | Current status of the snapshot (e.g., `Succeeded`, `Failed`). |
+| **Verification Status** | Whether the snapshot data passed integrity verification (e.g., `Verified`). |
 | **Age** | How long ago the Snapshot was created. |
 
 ---
@@ -64,8 +64,8 @@ The detail page shows snapshot metadata, verification status, and the repository
 | **Labels** | Key-value labels attached to the resource. |
 | **Annotations** | Key-value annotations including references to invoker and repository. |
 | **UID** | The unique Kubernetes identifier. |
-| **Phase** | Current lifecycle phase (e.g., `Ready`, `Failed`, `Pending`). |
-| **Verification Status** | Integrity verification result (e.g., `OK` or error message). |
+| **Phase** | Current lifecycle phase (e.g., `Succeeded`, `Failed`, `Pending`). |
+| **Verification Status** | Integrity verification result (e.g., `Verified`, `NotVerified`, `VerificationFailed`). |
 | **Deletion Policy** | What happens when this snapshot is deleted. |
 
 **Repository** — The backup repository storing this snapshot:
@@ -102,10 +102,10 @@ When initiating a delete operation, a confirmation dialog appears:
 
 | Field | Description |
 |---|---|
-| **Deletion Policy** | Displays the configured deletion policy (e.g., `Delete` to remove from storage, `Retain` to keep data). |
+| **Deletion Policy** | Displays the configured deletion policy (`Delete` removes only the Snapshot resource and keeps the backed-up data; `WipeOut` also removes the data from the storage backend). |
 | **Confirm** | Check the confirmation checkbox to acknowledge deletion. |
 
-> **Warning:** Deleting a snapshot is permanent if the deletion policy is `Delete`. Ensure you have other backups of your data before proceeding.
+> **Warning:** Deleting a snapshot is permanent if the deletion policy is `WipeOut`. Ensure you have other backups of your data before proceeding.
 
 ---
 

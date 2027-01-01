@@ -230,21 +230,17 @@ Change a user's password as admin.
 |------|------|-------------|
 | `username` | string | Username of the user. |
 
-- **Request body:** `UpdatePasswordParams`.
+- **Request body:** `AdminUpdatePasswordParams`.
 
 ```json
 {
-  "old_password": "<old-password>",
-  "password": "<new-password>",
-  "retype": "<new-password>"
+  "password": "<new-password>"
 }
 ```
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `old_password` | string | no | Current password. |
-| `password` | string | no | New password. |
-| `retype` | string | no | New password, confirmed. |
+| `password` | string | yes | New password, 6 to 255 characters. |
 
 - **Response:** `200` — password updated.
 
@@ -299,6 +295,7 @@ Create an organization owned by the given user.
 | `orgType` | string | no | One of `public` (default), `limited`, `private`. |
 | `rancherManagementClusterEndPoint` | string | no | Rancher management cluster endpoint. |
 | `visibility` | string | no | One of ``, `public`, `limited`, `private`. |
+| `passthroughLicenseAllowed` | boolean | no | Lets a self-hosted platform draw licenses for this organization from its own upstream contract. |
 
 - **Response:** `201` — the created `Organization`.
 

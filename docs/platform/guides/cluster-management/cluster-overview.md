@@ -78,6 +78,7 @@ Scroll down past the **Basic** section to see the **Feature Sets** grid. Each ca
 | **Opscenter Core** *(Required)* | Core management capabilities — must be installed first |
 | **Backup & Recovery** | Scheduled backup & recovery using KubeStash |
 | **Cluster API AWS (CAPA)** | Lifecycle tools for AWS-provisioned clusters |
+| **Cluster API Azure (CAPZ)** | Lifecycle tools for Azure-provisioned clusters |
 | **Cluster API GCP (CAPG)** | Lifecycle tools for GCP-provisioned clusters |
 | **Cluster Management** | Cluster provisioning & management tools |
 | **Cost Management** | Measure and allocate infrastructure and container costs |

@@ -106,7 +106,7 @@ The **Readiness Criteria** panel defines conditions that must be met before the 
 
 ### 3.5 - Timeout and Apply
 
-1. **Timeout:** Specify the maximum time allowed for the autoscaling operation to complete. Use formats like `30sec`, `1min`, or `2h`.
+1. **Timeout:** Specify the maximum time allowed for the autoscaling operation to complete. Use formats like `30s`, `1m`, or `2h`.
 1. **Apply:** Choose when the OpsRequest should be applied:
    - **IfReady** — The operation will only be applied if the database is in a ready state. This is the recommended option.
    - **Always** — The OpsRequest will be applied regardless of the database's current state.

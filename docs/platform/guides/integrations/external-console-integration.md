@@ -24,7 +24,7 @@ All endpoints referenced here are documented in the
   APIs used to provision and maintain the mirrored user.
 - [Public & Basic-auth User APIs](../../../api/users-settings/public-user-apis/) — the
   public `POST /user/signin` endpoint that establishes the browser session.
-- [Authenticated User APIs](../../../api/users-settings/authenticated-user/) — `GET
+- [Authenticated User APIs](../../../api/users-settings/authenticated-user/) — `POST
   /user/signout` and other session-scoped calls.
 - [Client Organizations](../../../api/client-organizations/overview/) — the
   managed-service-provider model for granting each user scoped access to clusters.
@@ -155,21 +155,24 @@ curl -X POST 'https://db.acme.com/api/v1/admin/users/acme-user-42/update?org=app
 
 If the CSP rotates the stored KubeDB credential, push the new value with `POST
 /api/v1/admin/users/{username}/change-password?org=<slug>` — body is an
-`UpdatePasswordParams`
+`AdminUpdatePasswordParams`
 ([reference](../../../api/administration/admin-org/)):
 
 ```bash
 curl -X POST 'https://db.acme.com/api/v1/admin/users/acme-user-42/change-password?org=appscode' \
   -H "Authorization: token $AKP_TOKEN" \
   -H 'Content-Type: application/json' \
-  --data-raw '{ "password": "<NEW_STRONG_RANDOM_PASSWORD>", "retype": "<NEW_STRONG_RANDOM_PASSWORD>" }'
+  --data-raw '{ "password": "<NEW_STRONG_RANDOM_PASSWORD>" }'
 ```
 
 ### 3.4 Deprovision (on CSP account deletion)
 
 When a CSP user is disabled or deleted, revoke KubeDB access with `DELETE
-/api/v1/admin/users/{username}?org=<slug>` (or `PATCH` the user with `active:false` /
-`prohibit_login:true` to keep the record). See
+/api/v1/admin/users/{username}?org=<slug>&rmvAssociatedOrgs=true`. Without
+`rmvAssociatedOrgs=true`, the call returns `422` if the user belongs to an organization. To
+keep the record, `PATCH` the user with `active:false` or `prohibit_login:true` instead. The
+`PATCH` body must include `email`; send `full_name` too, because an omitted value can be
+cleared. See
 [Edit / Delete user](../../../api/administration/admin-org/).
 
 ![Provisioning the mirrored user](../images/csp-provisioning.svg)
@@ -208,8 +211,9 @@ curl -X POST 'https://db.acme.com/api/v1/user/signin' \
 
 **Response:** `200 OK` with no body. The `Set-Cookie` headers (captured in `headers.txt`,
 jarred in `cookie.txt`) carry the session, `_csrf`, and NATS cookies. Non-200 statuses:
-`404` (no such user), `405` (login prohibited / inactive / 2FA enrolled), `422`
-(validation error). `v2_only` differs; see [Behavior by sign-in mode](#behavior-by-sign-in-mode).
+`404` (any refused sign-in: unknown user, wrong password, inactive or prohibited account),
+`405` (a second factor is enrolled), `429` (too many attempts). They are the same in every
+sign-in mode.
 
 > **CSRF on later calls.** Any subsequent **state-changing** API call made server-side with
 > these cookies must echo the `_csrf` cookie value in an `X-Csrf-Token` header, e.g.:
@@ -289,11 +293,11 @@ equivalent UI walkthrough is in the
 ## 6. Logout
 
 When the user logs out of the CSP console, also terminate the KubeDB session so a shared
-browser can't keep the console open. Call `GET /api/v1/user/signout` with the user's cookies
+browser can't keep the console open. Call `POST /api/v1/user/signout` with the user's cookies
 and CSRF token ([reference](../../../api/users-settings/authenticated-user/)):
 
 ```bash
-curl -X GET 'https://db.acme.com/api/v1/user/signout' \
+curl -X POST 'https://db.acme.com/api/v1/user/signout' \
   -H "X-Csrf-Token: <VALUE_OF__csrf_COOKIE>" \
   -b cookie.txt
 ```
@@ -309,11 +313,11 @@ If you use shared-domain SSO (§4.3), clear the `.acme.com` cookie on logout as 
 | Create mirrored user | CSP signup (once) | `POST /api/v1/admin/users?org=<slug>` | `Authorization: token` (site admin) |
 | Sync profile | On CSP profile edit | `POST /api/v1/admin/users/{username}/update?org=<slug>` | `Authorization: token` (site admin) |
 | Rotate password | On credential rotation | `POST /api/v1/admin/users/{username}/change-password?org=<slug>` | `Authorization: token` (site admin) |
-| Deprovision | On CSP account deletion | `DELETE /api/v1/admin/users/{username}?org=<slug>` | `Authorization: token` (site admin) |
+| Deprovision | On CSP account deletion | `DELETE /api/v1/admin/users/{username}?org=<slug>&rmvAssociatedOrgs=true` | `Authorization: token` (site admin) |
 | Grant cluster access | On entitlement change | Client-org + permission APIs (§5) | `Authorization: token` (site admin / org admin) |
 | Server-side sign-in | Each console open | `POST /api/v1/user/signin` | Mirror user password → sets cookies |
 | Authenticated API call | As needed | any `/api/v1/...` | Session cookie + `X-Csrf-Token: <_csrf>` |
-| Logout | On CSP logout | `GET /api/v1/user/signout` | Session cookie + `X-Csrf-Token: <_csrf>` |
+| Logout | On CSP logout | `POST /api/v1/user/signout` | Session cookie + `X-Csrf-Token: <_csrf>` |
 
 Explore any of these interactively in the
 [Interactive API Reference](../../../api/reference/).
@@ -338,7 +342,6 @@ In `v2_only`, accounts and passwords are stored differently, so a few things cha
 |------|-----------------------|
 | Create user | `must_change_password` is ignored. Grafana and Perses accounts are not created for the user. The NATS account is created at the user's first sign-in, not with the user. |
 | Sync profile | `keep_email_private` is ignored. Changing the username (`name`) is refused with `405`. |
-| Sign-in status codes | `404` for any refused sign-in, `405` if the user has 2FA enabled, `429` after too many attempts. |
 | `remember` | Only makes the session cookie last longer. |
 | Cookies | The session cookie has a different name, so forward every `Set-Cookie` header instead of picking cookies by name. NATS cookies are left out if the NATS service does not answer. |
 | Site-admin token | Use an existing full-access token, or a personal token with the `org.admin` permission created by an owner of the administrative organization. Create it on the [Tokens](../../account-management/access-tokens.md) page; the `/api/v1` token routes are not available. |

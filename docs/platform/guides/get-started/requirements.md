@@ -23,7 +23,7 @@ We will discuss the resources requirements. networking requirements & best pract
 ### 2. Networking
 If you want to run in an air-gapped environments (disconnected from internet), You will have to make sure that all images are cached locally. You can use Harbor or jfrog artifactory for this. 
 
-We maintain a complete list of the [charts](https://github.com/appscode-cloud/installer/blob/master/catalog/copy-images.sh) & [images](https://github.com/appscode-cloud/installer/blob/master/catalog/ace.yaml).
+The [copy-images.sh](https://github.com/appscode-cloud/installer/blob/master/catalog/copy-images.sh) script lists the charts and images, and copies them to your registry.
 
 #### Connectivity
 These are the required connectivities to everything work correctly:
@@ -37,8 +37,8 @@ These are the required connectivities to everything work correctly:
 #### Port Requirements
 1. 80  -  Auto redirects to https
 2. 443  -  Https Ingress port
-3. 4222  -  NATS.io port
-4. 4224  -  s3-proxy service port
+3. 4222  -  NATS.io port, only when NATS is exposed via **HostPort**
+4. 4224  -  s3-proxy service port, only for the demo deployment types
 5. 8443  -  Casdoor sign-in page, only when the platform is served on an IP address and uses the dual or v2 only sign-in mode
 
 #### DNS Requirements

@@ -15,7 +15,7 @@ section_menu_id: guides
 
 Site administrators can configure external authentication backends (such as LDAP) to allow users to log in using their organization's existing credentials.
 
-> **Applies to `v1_only` and `dual`.** In `v2_only`, sign-in sources such as LDAP are configured in Casdoor, and this page is not in the menu. See [Sign-in Modes](../../../../selfhost-setup/install/sign-in-modes.md).
+> **Applies to `v1_only` and `dual`.** In `v2_only`, sign-in sources such as LDAP, GitHub and Google are configured in Casdoor, a person who signs in through Casdoor must already have a KubeDB Platform account, and this page is not in the menu. See [Sign-in Modes](../../../../selfhost-setup/install/sign-in-modes.md).
 
 ## Add an Authentication Source
 
@@ -38,6 +38,8 @@ Go to **SITE ADMINISTRATION > Authentication Sources** and configure a new sourc
 - **Surname Attribute:** The attribute for the user's surname (e.g., `sn`).
 - **Email Attribute:** The attribute for the user's email address (e.g., `mail`).
 - **Public SSH Key Attribute:** The attribute for the user's SSH public key (e.g., `sshPublicKey`).
+
+For an OAuth2 source, register this callback URL with the provider: `https://<your platform host>/accounts/user/oauth2/<Authentication Name>/callback`.
 
 ## Options
 

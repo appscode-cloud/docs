@@ -134,9 +134,9 @@ Create Policy using the downloaded files skip if the policy already exists, take
 ```
 # grab the policy arn’s from the output
 aws iam create-policy --policy-name AceSelfhostInstallerEC2Policy --policy-document file://iam-ec2-permissions.json
-EC2_POLICY_ARN=$(aws iam list-policies --query "Policies[?PolicyName==’AceSelfhostInstallerEC2Policy’].Arn" --output text)
+EC2_POLICY_ARN=$(aws iam list-policies --query "Policies[?PolicyName=='AceSelfhostInstallerEC2Policy'].Arn" --output text)
 aws iam create-policy --policy-name AceSelfhostInstallerEKSPolicy --policy-document file://iam-eks-permissions.json
-EKS_POLICY_ARN=$(aws iam list-policies --query "Policies[?PolicyName==’AceSelfhostInstallerEKSPolicy’].Arn" --output text)
+EKS_POLICY_ARN=$(aws iam list-policies --query "Policies[?PolicyName=='AceSelfhostInstallerEKSPolicy'].Arn" --output text)
 ```
 Create Role using the downloaded trust-relationship file
 ```

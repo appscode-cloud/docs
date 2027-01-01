@@ -99,7 +99,7 @@ The **Target Database** section identifies where the data will be restored.
 
 ## 4. Preview and Submit
 
-Once all required fields are filled, click **Preview** to review the generated `Restore` manifest before applying it.
+Once all required fields are filled, click **Preview** to review the generated `RestoreSession` manifest before applying it.
 
 - The manifest is shown in **YAML** view by default. Use the **JSON** button to switch to JSON format if preferred.
 - Use the **Copy** button to copy the manifest to your clipboard.

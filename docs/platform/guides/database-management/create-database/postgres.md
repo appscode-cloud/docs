@@ -31,7 +31,7 @@ When **Cluster** is selected, configure replication behaviour:
 
 | Field | Description |
 |---|---|
-| **Number of Replicas** | Number of standby replicas (e.g., `3`). Required. |
+| **Number of Replicas** | Total number of nodes, including the primary (e.g., `3`). Required. |
 | **Standby Mode** | `Hot` (replicas accept read queries) or `Warm` (replicas stay in standby, no reads). |
 | **Streaming Mode** | `Synchronous` (commit waits for replica acknowledgement) or `Asynchronous` (commit does not wait). |
 

@@ -29,7 +29,7 @@ Choose the features to install during import. The selected features are deployed
 The platform deploys features through FluxCD by default:
 
 - If FluxCD is not on the cluster, the import installs it.
-- If FluxCD is already running, in any namespace, the import uses it. Make sure it is healthy first: the import stops if a FluxCD that you installed yourself is not ready.
+- If FluxCD is already running, in any namespace, the import uses it. Make sure it is healthy first: the import does not repair a FluxCD that you installed yourself, and can fail later if it is not ready.
 
 To deploy features with Argo CD instead, see [Import with Argo CD](../import-with-argocd.md). The import does not install FluxCD on those clusters.
 

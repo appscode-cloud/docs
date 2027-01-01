@@ -192,8 +192,9 @@ Accept one or more spoke cluster join requests on the hub.
 | `clusters` | string[] | Yes | Names of the managed clusters to accept. |
 | `skipApproveCheck` | boolean | No | Skip the CSR approval check when accepting. |
 | `requesters` | string[] | No | Requester identities whose CSRs should be approved. |
+| `deployArgoCD` | boolean | No | Label the accepted clusters so that Argo CD is deployed on them. |
 
-- **Response:** `200` — spoke cluster join requests accepted. `422` on validation
+- **Response:** `200` — spoke cluster join requests accepted. `400` on validation
   error.
 
 ### POST /clusters/{owner}/{cluster}/spoke-command
@@ -267,7 +268,7 @@ the requested components).
 | `provider` | object | No | Provider details: `name`, `credential`, `eksAuthMode` (`IRSA`/`PodIdentity`), `clusterID`, `project`, `region`, `resourceGroup`, `kubeConfig`. |
 | `components` | object | No | What to install: `fluxCD`, `featureSets`, `allFeatures`, `clusterProfile`, `monitoringClusterName`, `spokeComponent`. |
 
-- **Response:** `200` — cluster import by OCM submitted. `422` on validation error.
+- **Response:** `200` — cluster import by OCM submitted. `400` on validation error.
 
 ### POST /clusters/{owner}/{cluster}/convert/spoke
 
@@ -277,7 +278,7 @@ same `ImportOptions` request body as `import-spoke`.
 - **Auth:** token. Authorizes against `owner`/`cluster`.
 - **Path parameters:** `owner`, `cluster`.
 - **Request body:** `ImportOptions` (see `import-spoke` above).
-- **Response:** `200` — cluster converted to a spoke cluster. `422` on validation
+- **Response:** `200` — cluster converted to a spoke cluster. `400` on validation
   error.
 
 ### POST /clusters/{owner}/{cluster}/remove-managed-cluster
@@ -298,7 +299,7 @@ Remove a managed cluster from the hub (uninstalls the spoke agent).
 |---|---|---|---|
 | `clusterName` | string | Yes | Name of the managed cluster to remove. |
 
-- **Response:** `200` — managed cluster removed. `422` on validation error.
+- **Response:** `200` — managed cluster removed. `400` on validation error.
 
 ## Account sync
 

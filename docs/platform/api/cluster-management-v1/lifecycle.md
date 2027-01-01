@@ -316,7 +316,8 @@ Run one of the whitelisted `kubectl` plugin commands against the cluster
 { "stdout": "kubectl-dba version ...", "stderr": "" }
 ```
 
-Returns `422` for an invalid or unsupported command.
+Returns `400` for a malformed body or an unsupported command. If the command itself
+fails, its exit code is used as the HTTP status.
 
 ### POST /clusters/{owner}/{cluster}/resources
 
